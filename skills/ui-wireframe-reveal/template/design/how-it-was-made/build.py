@@ -16,7 +16,8 @@ What is yours to edit:
   - screen.css    its styles
   - alive.js      what moves once the UI is in (custom properties on the page's root, read by screen.css)
   - hud-shot3.js  the marks drawn round the UI (measures, notes); the generic one measures #ui
-  - camera.txt    the main shot's camera (written once with a fit for the UI's size; then yours)
+  - camera.txt    the main shot's camera (the build's fit for the UI's size, refitted when the size changes, until
+                  you edit its first line; then yours)
 The ground, the drawing's colour, its reflections, the dust and the shadows are not chosen here: after the page is
 written, theme.mjs reads the UI's colours from it and derives them (theme.css and theme.json beside this file).
 """
@@ -245,14 +246,17 @@ start = js.index("  // ---- shot 3, the main column and its two options", hud)
 end = js.index("  // the mirror images: the linework's (the browser, the page, the lights that lead their strokes), and the marks'", start)
 js = js[:start] + (HERE / "hud-shot3.js").read_text() + js[end:]
 
-# the camera: tipped straight back, centred, the whole UI in frame. camera.txt is written once with a fit for the UI's
-# size: aimed at the page's middle, sliding 25 px down it, scale so the UI is about 1150 px tall or 1250 wide on screen,
-# depth blur .3 of the film's; check it on stills and edit it there (its fields: README, "The camera").
+# the camera: tipped straight back, centred, the whole UI in frame. camera.txt holds the build's fit for the UI's size:
+# aimed at the page's middle, sliding 25 px down it, scale so the UI is about 1150 px tall or 1250 wide on screen, depth
+# blur .3 of the film's. Its second line records that fit, so while the first line still matches it the camera follows
+# the UI's size (new-clip.sh builds the sample card first, and a UI rebuilt at another size would otherwise keep the
+# card's fit and run off the frame). Edit the first line and it is yours (its fields: references/tuning.md).
 cam_file = HERE / "camera.txt"
-if not cam_file.exists():
-    fit = round(min(1150 / UI_H, 1250 / UI_W), 2)
-    cam_file.write_text(f"720,610,720,635,.5,.5,960,540,{fit},.3\n")
-CAMERA = cam_file.read_text().strip()
+FIT = f"720,610,720,635,.5,.5,960,540,{round(min(1150 / UI_H, 1250 / UI_W), 2)},.3"
+cam = cam_file.read_text().splitlines() if cam_file.exists() else []
+if not cam or (len(cam) > 1 and cam[1] == "# the build's fit: " + cam[0].strip()):
+    cam_file.write_text(f"{FIT}\n# the build's fit: {FIT}\n")
+CAMERA = cam_file.read_text().splitlines()[0].strip()
 js = swap(js, "__CAMERA__", CAMERA, "camera")
 CAMERA_BLUR = float(CAMERA.split(",")[9]) if len(CAMERA.split(",")) >= 10 else 1.0
 js = swap(js, "blur: qn('openblur', .5) };", f"blur: qn('openblur', {round(.5 / CAMERA_BLUR, 4)}) }};", "the open lens's blur, as a share of the shot's own")

@@ -1,6 +1,6 @@
 ---
 name: ui-wireframe-reveal
-description: "Package one UI (a panel, modal, popover, card or window) as an 8-second reveal clip for launch posts, portfolios and product teasers. Its wireframe draws itself at a tipped-back camera angle, a few of its pieces rise out of the drawing as dense glass and land, and the finished UI holds with its loader or progress moving. Covers the automatic road from a Figma frame (the same frame always gives the same clip), rebuilding a UI by hand from a screenshot, tuning a clip on a dial panel with a timeline, and checking a render. Use when someone shares a Figma frame or a screenshot of a UI and asks for a reveal, or to tune, re-time or re-render one. Not for a multi-shot product film. Triggers on: reveal, reveal clip, wireframe reveal, animate this UI with the wireframe, show this UI being built, a clip like the analog chat panel one, product teaser, glass pieces, dial panel, editor, open the editor, dials, timeline, beats, stills, render, mp4."
+description: "Package one UI (a panel, modal, popover, card or window) as an 8-second reveal clip for launch posts, portfolios and product teasers. Its wireframe draws itself at a tipped-back camera angle, a few of its pieces rise out of the drawing as dense glass and land, and the finished UI holds with its loader or progress moving. Covers the automatic road from a Figma frame (the same frame always gives the same clip), rebuilding a UI by hand from a still (a screenshot, an image, a Figma image fill), tuning a clip on a dial panel with a timeline, and checking a render. Use when someone shares a Figma frame, a screenshot or an image of a UI and asks for a reveal, or to tune, re-time or re-render one. Not for a multi-shot product film. Triggers on: reveal, reveal clip, wireframe reveal, animate this UI with the wireframe, show this UI being built, a clip like the analog chat panel one, product teaser, glass pieces, dial panel, editor, open the editor, dials, timeline, beats, stills, render, mp4."
 ---
 
 # UI Wireframe Reveal
@@ -20,7 +20,9 @@ to end on the real UI, sharp and still moving. Every rule below follows from tha
 What did they give you?
 ├── A Figma frame of the UI
 │   → scripts/figma-export.js + scripts/new-clip.sh --from; nothing is chosen by hand     (§7a)
-├── A screenshot, or a UI that needs more than the rules give
+├── A still: a screenshot, a PNG or JPG, or a Figma link that is a picture (an image fill)
+│   → scripts/new-clip.sh, then rebuild the UI from the picture in the build files       (§7b)
+├── A UI that needs more than the rules give
 │   → scripts/new-clip.sh, then rebuild the UI in the project's build files               (§7b)
 ├── A clip that exists, and a note about how much or when (tilt, blur, a later beat)
 │   → the project's dial panel, dials/server.mjs                                           (§8)
@@ -149,7 +151,8 @@ Nothing is chosen by hand on this road, so a frame animates the same way every t
 
 1. **Export the frame.** Paste `scripts/figma-export.js` whole into one `use_figma` call, with `FRAME_ID` set to the
    frame's node id. It only reads. Save what it returns, as it is, to `export.json`. Give it the frame the UI sits
-   in.
+   in. If it answers "a picture, not layers", the link is a pasted screenshot: fetch it with `get_screenshot` and
+   take the still road (§7b).
 2. **Fetch its pictures.** For each id in the export's `rasters` (image fills, and icons too dense to inline), call
    `get_screenshot` on that node with `contentsOnly`, then `curl` the URL it returns to
    `<pictures>/<id with "-" for ":">.png`. Nothing passes through the conversation.
@@ -162,14 +165,17 @@ Nothing is chosen by hand on this road, so a frame animates the same way every t
    wrong: change the frame in Figma and export again, or change the rule in `scripts/figma_to_page.py` and say why,
    then rebuild every clip that used it.
 
-## 7b. By hand: `build.py`
+## 7b. By hand, or from a still: `build.py`
 
 1. **Make the project.** `sh <skill>/scripts/new-clip.sh <project folder> <name>` builds a sample card, so you start
    from something that renders.
 2. **Rebuild the UI in HTML:** its markup in `screen.html`, its styles in `screen.css`. Read every place, size,
-   colour, radius, shadow and type style from the Figma frame, layer by layer, or measure it from the screenshot.
-   Set `UI_W`, `UI_H` and `UI_RADIUS` in `build.py`'s EDIT block. The markup rules (`data-wf` kinds, glass faces,
+   colour, radius, shadow and type style from the Figma frame, layer by layer, or measure it from the still.
+   Set `UI_W`, `UI_H` and `UI_RADIUS` in `build.py`'s EDIT block; the camera refits to them on the next build. The markup rules (`data-wf` kinds, glass faces,
    class names to avoid, type) are in `references/rebuilding-a-ui.md`.
+   From a still, scale it so the UI is about 500 to 1150 px tall and measure with a small script (edges, text rows,
+   colours at points). Real product names and logos in it become stand-ins. A UI the picture cuts off is completed
+   in its own style, from the person's other frames of it when there are any. Say what you changed or added.
 3. **Pick the glass pieces** (`PIECE_LIST`) by §6.
 4. **Make it alive** (`alive.js`): what moves in the last three seconds. Use custom properties on the page's root,
    read by `screen.css`, driven by film time only.

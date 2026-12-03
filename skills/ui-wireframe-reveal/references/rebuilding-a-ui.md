@@ -18,7 +18,9 @@ drawn from them. Rebuild the UI in `screen.html` (markup inside `#ui`) and `scre
 4. **Compare flat.** Render the page square-on (`render.mjs --query flatcam`) beside the frame's screenshot. Edges
    should agree to a pixel or two and paragraphs should break at the same words.
 
-## From a screenshot
+## From a still (a screenshot, a PNG or JPG, a Figma image fill)
+
+Fetch a Figma picture with `get_screenshot` on its node.
 
 Measure it with a small script: edges (where a row or column of pixels changes), text rows, extents, and colours at
 points. Lay the page out from those numbers, then compare brightness at matching points and the flat page beside the

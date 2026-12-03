@@ -15,7 +15,13 @@ const ICON_MAX = 64;            // a group or frame of vectors only, no larger t
 const SVG_MAX = 6000;           // an icon's SVG longer than this is shown as a picture (rasters)
 
 const frame = await figma.getNodeByIdAsync(FRAME_ID);
-if (!frame || !('children' in frame)) throw new Error('not a frame: ' + FRAME_ID);
+if (!frame) throw new Error('no node ' + FRAME_ID);
+const isPicture = n => 'fills' in n && n.fills !== figma.mixed && n.fills.some(p => p.type === 'IMAGE' && p.visible !== false);
+// a pasted screenshot (an image fill, alone or as a frame's only layer) has no layers to read: take the road for a
+// picture (SKILL.md §7b), with get_screenshot of this node as the picture
+if (isPicture(frame) || ('children' in frame && frame.children.length === 1 && isPicture(frame.children[0])))
+  throw new Error('a picture, not layers: ' + FRAME_ID + ' (' + frame.name + ', ' + Math.round(frame.width) + ' x ' + Math.round(frame.height) + '). Rebuild it by hand from get_screenshot (SKILL.md 7b)');
+if (!('children' in frame)) throw new Error('not a frame: ' + FRAME_ID);
 const F = frame.absoluteBoundingBox;
 const r2 = v => Math.round(v * 100) / 100;
 const hex = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');

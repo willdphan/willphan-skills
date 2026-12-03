@@ -133,7 +133,9 @@ There are ten fields: `ax,ay,bx,by,fx,fy,ox,oy,scale,blur`.
 - `scale` is how large the page is drawn.
 - `blur` is the depth blur, as a share of the film's.
 
-The first build writes a fit for the UI's size: aimed at 720,610, scale `min(1150 / UI_H, 1250 / UI_W)`, blur .3.
+The build writes a fit for the UI's size: aimed at 720,610, scale `min(1150 / UI_H, 1250 / UI_W)`, blur .3. Its
+second line records that fit, and while the first line still matches it the build refits it whenever `UI_W` or `UI_H`
+changes. Edit the first line and it is yours from then on.
 Then:
 - **The whole UI should be in frame on the last frame,** with a little margin; the drawing may run off the top early on.
 - **Raise the aim's y** (e.g. 620) to move the UI up on screen; **lower the scale** for more margin.
