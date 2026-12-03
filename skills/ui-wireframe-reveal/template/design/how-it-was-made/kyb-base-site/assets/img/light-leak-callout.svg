@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="952.203" height="785.516" viewBox="0 0 952.203 785.516" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Light Leak" filter="url(#filter0_f_0_26)" style="mix-blend-mode:plus-lighter">
+<path d="M910.756 392.758C918.839 618.218 527.084 744.191 53.8005 744.191L41.3244 396.146L53.8005 41.3244C527.084 41.3244 902.672 167.299 910.756 392.758Z" fill="url(#paint0_radial_0_26)" fill-opacity="0.7"/>
+</g>
+<defs>
+<filter id="filter0_f_0_26" x="0" y="0" width="952.203" height="785.516" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="20.6622" result="effect1_foregroundBlur_0_26"/>
+</filter>
+<radialGradient id="paint0_radial_0_26" cx="0" cy="0" r="1" gradientTransform="matrix(756.916 522.732 -18.8312 353.407 -140.169 96.2545)" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F1A7FF"/>
+<stop offset="0.844989" stop-color="#F1A7FF" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KYB wireframe reveal</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+  <!-- the backdrop: a navy ground with two additive light leaks, laid out in a 510x296 space -->
+  <div id="bgart" class="bgart">
+    <div class="navy"></div>
+    <div class="leak l1"><div class="rot"><img src="assets/img/light-leak-root.svg" alt=""></div></div>
+    <div class="leak l2"><div class="rot"><img src="assets/img/light-leak-callout.svg" alt=""></div></div>
+  </div>
+  <img id="grain" alt="">
+  <!-- #view is the camera's frame (it carries the depth fade); #world is the window's plane, moved by the camera -->
+  <div id="view">
+  <!-- a copy of the backdrop under the wireframe while the depth-of-field layers are on, so that their blur replaces
+       what it covers instead of laying a glow over the sharp lines -->
+  <div id="viewbg" class="bgart">
+    <div class="navy"></div>
+    <div class="leak l1"><div class="rot"><img src="assets/img/light-leak-root.svg" alt=""></div></div>
+    <div class="leak l2"><div class="rot"><img src="assets/img/light-leak-callout.svg" alt=""></div></div>
+  </div>
+  <div id="world">
+    <!-- the wireframe: page skeleton, browser outline, and the outline's labels -->
+    <div id="wirewin">
+      <svg id="bp"></svg>
+      <svg id="wire"></svg>
+      <svg id="chrome"></svg>
+      <div id="ctext">
+        <img id="fav" src="assets/img/site-mark.svg" alt="">
+        <div id="ttl">Verify your business</div>
+        <div id="url"><span id="utx"></span><span id="ucar"></span></div>
+      </div>
+    </div>
+    <!-- the real window that replaces the wireframe: its shadow, then the coloured browser chrome plus the page.
+         #uiwin is only a frame around the two, so that one mask can fade both out toward the bottom. -->
+    <div id="uiwin">
+    <!-- the 16:9 cut's laptop: a MacBook Pro's lid round the window, which is its display (the notch is after #realwin, so it lies over it) -->
+    <div id="mac"><div class="lid"></div><div class="glass"></div></div>
+    <div id="winshadow"></div>
+    <div id="realwin">
+      <div id="rchrome"></div>
+      <div id="viewport">
+      <div id="page">
+        <aside id="sidebar" data-wf="box">
+          <div class="brand rv">
+            <img class="lg" data-wf="box" src="assets/img/customer-logo.svg" alt="">
+          </div>
+          <div class="steps" id="steps"><div id="pill" data-wf="box"></div></div>
+          <div class="progress rv">
+            <div class="t" id="stepText" data-wf="text">Step 1 of 6</div>
+            <div class="track" data-wf="bar"><div class="bar" id="progBar"></div></div>
+          </div>
+        </aside>
+
+        <div id="main">
+          <!-- 0 · Welcome -->
+          <section class="screen" id="s0"><div class="content" style="gap:0">
+            <div class="hd">
+              <img class="logo rv" data-wf="box" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="col" style="gap:32px">
+                <div class="heading" style="opacity:.8;padding-bottom:0">
+                  <h1 class="rv" data-wf="text">Let's verify you and your business</h1>
+                  <p class="lede rv" data-wf="text">Tell us how your business is set up.</p>
+                </div>
+                <div class="col" style="gap:40px">
+                  <div class="opts">
+                    <div class="opt rv" id="optA" data-wf="box">
+                      <div class="oi" data-wf="box"><img class="dk" src="assets/img/ico-building-dark.svg" alt=""><img class="wt" src="assets/img/ico-building.svg" alt=""></div>
+                      <div class="ot"><div class="t" data-wf="text">Registered business</div><div class="d" data-wf="text">Registered with a state, with its own EIN.<br>Owners get their own link.</div></div>
+                      <div class="radio" data-wf="circle"></div>
+                    </div>
+                    <div class="opt b rv" id="optB" data-wf="box">
+                      <div class="oi" data-wf="box"><img class="dk" src="assets/img/ico-store.svg" alt=""></div>
+                      <div class="ot"><div class="t" data-wf="text">Sole proprietor</div><div class="d" data-wf="text" style="width:374px">You run the business under your own name or a DBA. Only you are verified.</div></div>
+                      <div class="radio" data-wf="circle"></div>
+                    </div>
+                  </div>
+                  <div class="col" style="gap:16px">
+                    <div class="chkrow mid rv"></div>
+                    <div class="actions rv"><div class="btn" id="b0" data-wf="box"><span data-wf="text">Continue</span></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div></section>
+
+          <!-- 1 · Mobile number + date of birth -->
+          <section class="screen" id="s1"><div class="content">
+            <div class="hd">
+              <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="heading"><h1 class="r">What's your mobile number?</h1><p class="lede r">We’ll text your personal mobile number a code and use your birthday to fill in your details.</p></div>
+            </div>
+            <div class="body">
+              <div class="col" style="gap:12px">
+                <div class="inp r" id="fPhone"><div class="l">Mobile number <i>*</i></div><div class="v"><span class="tx"></span><span class="caret"></span></div></div>
+                <div class="inp r" id="fDob"><div class="l">Date of birth <i>*</i></div><div class="v"><span class="tx"></span><span class="caret"></span></div></div>
+              </div>
+              <div class="actions r"><div class="btn" id="b1">Send verification code</div></div>
+            </div>
+          </div></section>
+
+          <!-- 2 · Verify OTP -->
+          <section class="screen" id="s2"><div class="content">
+            <div class="hd">
+              <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="heading"><h1 class="r">Enter the code we sent</h1><p class="lede r">Enter the 5-digit code sent to +1 (214) 555-0111.<br>Change number</p></div>
+            </div>
+            <div class="body">
+              <div class="col" style="gap:16px">
+                <div class="otp r" id="otp"><div class="dg"><span>4</span></div><div class="dg"><span>8</span></div><div class="dg"><span>2</span></div><div class="dg"><span>9</span></div><div class="dg"><span>1</span></div></div>
+                <div class="resend r"><p>Didn't receive your code? Resend in 0:24</p><p>You have 3 attempts.</p></div>
+              </div>
+              <div class="actions r"><div class="btn" id="b2">Continue</div></div>
+            </div>
+          </div></section>
+
+          <!-- 3 · Confirm identity (autofill success) -->
+          <section class="screen" id="s3"><div class="content">
+            <div class="hd">
+              <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="col" style="gap:16px">
+                <div class="heading" style="padding-bottom:0"><h1 class="r">Is this you?</h1><p class="lede r">We found details linked to your phone number. Confirm they're correct or update them.</p></div>
+                <div class="banner r"><div class="iw"><img src="assets/img/ico-info.svg" alt=""></div><p>This will not affect your credit score.</p></div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="card found r" id="found">
+                <div class="fh"><div class="avatar">MO</div><div><div class="nm">Owner one</div><div class="sub">Filled in with your phone number and birthday</div></div><div class="sp"></div><div class="pillbtn">Edit</div></div>
+                <div class="kv"><p class="k">Legal name</p><p class="val">Owner one</p><img src="assets/img/ico-check-teal.svg" alt=""></div>
+                <div class="kv"><p class="k">Date of birth</p><p class="val">April 12, 1986</p><img src="assets/img/ico-check-teal.svg" alt=""></div>
+                <div class="kv"><p class="k">Home address</p><p class="val">4418 Swiss Ave, Dallas, TX 75204</p><img src="assets/img/ico-check-teal.svg" alt=""></div>
+                <div class="kv"><p class="k">SSN</p><p class="val">512-48-4821</p><img src="assets/img/ico-check-teal.svg" alt=""></div>
+              </div>
+              <div class="actions r" style="height:48px"><div class="btn sec">Back</div><div class="btn fit" id="b3">Continue</div></div>
+            </div>
+          </div></section>
+
+          <!-- 4 · ID document + selfie handoff -->
+          <section class="screen" id="s4"><div class="content">
+            <div class="hd">
+              <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="heading"><h1 class="r">Verify your ID document</h1><p class="lede r" style="width:560px">Continue on your phone. This page updates on its own, and you can restart any step if needed.</p></div>
+            </div>
+            <div class="body">
+              <div class="col">
+                <div class="hcard r" id="hcard">
+                  <div class="lay a" id="layA"><div class="plate"><img src="assets/img/qr.svg" alt=""></div><div class="help"><b>Point your camera at the code</b><p>Open your phone’s camera and hold it over the QR code. Tap the link that appears.</p></div></div>
+                  <div class="lay b" id="layB"><div class="illo" id="illoDone"><img src="assets/img/illo-done.svg" alt=""></div><div class="help"><b>All done on your phone</b><p style="width:361px">We have what we need. Continue here to add your business details.</p></div></div>
+                </div>
+                <div class="tl" id="tl">
+                  <div class="tr r" style="--on:1">
+                    <div class="c"><img class="o" src="assets/img/ico-mobile-white.svg" alt=""></div>
+                    <div class="tx"><div class="ti"><span class="b">Scan the QR code</span></div><div class="su"><span class="a">Use your phone’s camera</span><span class="b">Scanned on your phone</span></div></div>
+                    <div class="bd"><div class="badge prog"><img class="spin" src="assets/img/ico-badge-progress.svg" alt="">In progress</div><div class="badge succ"><img src="assets/img/ico-badge-success.svg" alt="">Success</div></div>
+                    <div class="cn"></div>
+                  </div>
+                  <div class="tr r">
+                    <div class="c"><img class="w" src="assets/img/ico-identity-waiting.svg" alt=""><img class="o" src="assets/img/ico-identity-white.svg" alt=""></div>
+                    <div class="tx"><div class="ti"><span class="a">ID document</span><span class="b">ID document</span></div><div class="su"><span class="a">Front and back of their ID</span><span class="b">Front and back captured</span></div></div>
+                    <div class="bd"><div class="badge wait">Waiting</div><div class="badge prog"><img class="spin" src="assets/img/ico-badge-progress.svg" alt="">In progress</div><div class="badge succ"><img src="assets/img/ico-badge-success.svg" alt="">Success</div></div>
+                    <div class="cn"></div>
+                  </div>
+                  <div class="tr r">
+                    <div class="c"><img class="w" src="assets/img/ico-user-waiting.svg" alt=""><img class="o" src="assets/img/ico-user-white.svg" alt=""></div>
+                    <div class="tx"><div class="ti"><span class="a">Selfie</span><span class="b">Selfie</span></div><div class="su"><span class="a">A quick photo to match the ID</span><span class="b">Photo captured</span></div></div>
+                    <div class="bd"><div class="badge wait">Waiting</div><div class="badge prog"><img class="spin" src="assets/img/ico-badge-progress.svg" alt="">In progress</div><div class="badge succ"><img src="assets/img/ico-badge-success.svg" alt="">Success</div></div>
+                  </div>
+                </div>
+                <div class="nophone r" id="nophone">No phone handy? <b>Use this computer's camera</b></div>
+              </div>
+              <div class="actions r" style="height:48px"><div class="btn" id="b4" style="--dis:1">Continue</div></div>
+            </div>
+          </div></section>
+
+          <!-- 5 · Business details -->
+          <section class="screen" id="s5"><div class="content">
+            <div class="hd">
+              <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="heading"><h1 class="r">Tell us about your business</h1><p class="lede r">Enter your business details as they appear on your registration and tax records.</p></div>
+            </div>
+            <div class="body">
+              <div class="col" style="gap:24px">
+                <div class="col" style="gap:8px">
+                  <div class="inp r" id="fName"><div class="l">Legal business name <i>*</i></div><div class="v"><span class="tx"></span><span class="caret"></span></div></div>
+                  <div class="inp r" id="fAddr"><div class="l">Business address <i>*</i></div><div class="v"><span class="tx"></span><span class="caret"></span></div></div>
+                  <div class="inp r" id="fUnit" style="width:280px"><div class="l">Apartment, suite, or floor (optional)</div><div class="v"><span class="tx"></span><span class="caret"></span></div></div>
+                </div>
+                <div class="col r" style="gap:12px">
+                  <div class="flabel" style="height:11px">EIN (optional)</div>
+                  <div class="inp row" id="fEin"><img src="assets/img/ico-lock.svg" alt="" style="width:15px;height:15px"><div class="v"><span class="tx"></span><span class="caret"></span></div></div>
+                </div>
+              </div>
+              <div class="actions r"><div class="btn" id="b5">Continue</div></div>
+            </div>
+          </div></section>
+
+          <!-- 6 · Owners and controlling members -->
+          <section class="screen" id="s6"><div class="content wide" id="c6">
+            <div class="hd">
+              <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="col" style="gap:16px">
+                <div class="heading"><h1 class="r">Who owns and runs the business?</h1><p class="lede r" style="width:494px">Add at least one person who manages the business, plus anyone who owns 25% or more.</p></div>
+                <div class="rule r"><img src="assets/img/illo-owners.svg" alt=""><div class="help"><b>Who you need to add</b><p>At least one controlling party — someone who manages the business, like a CEO, CFO or managing member — plus anyone who owns 25% or more.<br>One person can be both; total ownership can’t exceed 100%.</p></div></div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="col" style="gap:16px">
+                <div class="ocard r">
+                  <div style="display:flex;align-items:center;gap:12px"><div class="avatar sm">MO</div><div><div style="display:flex;align-items:center;gap:8px"><span class="nm">Owner one</span><span class="tag">YOU</span></div><div class="sub" style="font-size:12px;line-height:18px;color:#6b7785">Tell us your ownership and role</div></div></div>
+                  <div class="col" style="gap:14px">
+                    <div class="col" style="gap:6px">
+                      <p class="q">How much of the business do you own? <i>*</i></p>
+                      <div class="col" style="gap:12px">
+                        <p class="sub" style="white-space:nowrap">Enter 0 if you do not own any of it. 25% or more makes you a beneficial owner.</p>
+                        <div class="inp row" id="fOwn" style="width:140px;gap:8px"><div class="v" style="flex:1"><span class="tx">0</span><span class="caret"></span></div><span>%</span></div>
+                      </div>
+                    </div>
+                    <div class="chkrow top" style="color:#111"><div class="cb rd" id="cbCtl"><img src="assets/img/ico-check.svg" alt=""></div><p>I'm the controlling party <span class="dim">(for example CEO, CFO, or managing member)</span></p></div>
+                  </div>
+                </div>
+                <div class="addbtn r"><img src="assets/img/ico-plus.svg" alt="">Add another person</div>
+              </div>
+              <div class="actions r"><div class="btn" id="b6">Continue</div></div>
+            </div>
+          </div></section>
+
+          <!-- 7 · Review and submit -->
+          <section class="screen" id="s7"><div class="content wide" id="c7">
+            <div class="hd">
+              <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="heading"><h1 class="r">Review and submit</h1><p class="lede r">Check everything before you submit. You can't change it afterward.</p></div>
+            </div>
+            <div class="body">
+              <div class="col" style="gap:24px">
+                <div class="card r">
+                  <div class="ch"><img src="assets/img/ico-user-small.svg" alt="">About you</div>
+                  <div class="kv"><p class="k">Legal name</p><p class="val">Owner one</p></div>
+                  <div class="kv"><p class="k">Date of birth</p><p class="val">April 12, 1986</p></div>
+                  <div class="kv"><p class="k">Home address</p><p class="val">4418 Swiss Ave, Dallas, TX 75204</p></div>
+                  <div class="kv"><p class="k">SSN</p><p class="val">512-48-4821</p></div>
+                  <div class="kv"><p class="k">Mobile</p><p class="val">+1 (214) 555-0111</p></div>
+                  <div class="kv"><p class="k">ID and selfie</p><p class="val" style="color:#088181">Captured</p></div>
+                </div>
+                <div class="card r">
+                  <div class="ch"><img src="assets/img/ico-building-small.svg" alt="">Your business<div class="sp"></div><div class="pillbtn">Edit</div></div>
+                  <div class="kv"><p class="k">Business name</p><p class="val">Brightline Freight LLC</p></div>
+                  <div class="kv"><p class="k">Business type</p><p class="val">Registered business</p></div>
+                  <div class="kv"><p class="k">Business address</p><p class="val">2201 Commerce St, Suite 410, Dallas, TX 75201</p></div>
+                  <div class="kv"><p class="k">EIN</p><p class="val">84-3920175</p></div>
+                  <div class="kv"><p class="k">Website</p><p class="val">brightlinefreight.example.com</p></div>
+                </div>
+                <div class="card r">
+                  <div class="ch"><img src="assets/img/ico-users.svg" alt="">Owners and managers<div class="sp"></div><div class="pillbtn">Edit</div></div>
+                  <div class="kv"><p class="k">Owner one (you)</p><p class="val">55% owner · Manages the business</p></div>
+                  <div class="kv"><p class="k">Owner two</p><p class="val alt">30% owner<small>Link goes to owner.two@example.com and (469) 555-0173</small></p></div>
+                </div>
+              </div>
+              <div class="col" style="gap:16px">
+                <div class="chkrow top r"><div class="cb rd" id="cbCert"><img src="assets/img/ico-check.svg" alt=""></div><p>I certify that this information is true and complete, and that I'm authorized to apply on behalf of Brightline Freight LLC.</p></div>
+                <div class="actions r"><div class="btn" id="b7">Submit</div></div>
+              </div>
+            </div>
+          </div></section>
+
+          <!-- 8 · Application submitted -->
+          <section class="screen" id="s8"><div class="content" style="gap:40px">
+            <div class="col" style="gap:8px;align-items:center">
+              <div class="col" style="gap:20px;align-items:center">
+                <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+                <h1 class="r" style="text-align:center">Application submitted</h1>
+              </div>
+              <p class="lede r" style="width:460px;text-align:center">Thanks. We received your application and will email you when there is an update.</p>
+            </div>
+            <div class="actions r"><div class="btn" id="b8">Return to site</div></div>
+          </div></section>
+
+          <!-- S · The application is in: the short flow's last screen (Figma 1088:27104, "Sole prop variant · submitted").
+               The second row names the business typed on the screen before it, where the Figma frame has its own. -->
+          <section class="screen" id="ss"><div class="content" style="gap:40px">
+            <div class="col" style="gap:8px;align-items:center">
+              <div class="col" style="gap:24px;align-items:center">
+                <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+                <h1 class="r" style="text-align:center">Your application is in</h1>
+              </div>
+              <p class="lede r" style="width:460px;text-align:center">Thanks. We're reviewing your application and will email you if we need anything.</p>
+            </div>
+            <div class="col" style="gap:12px">
+              <div class="checks r">
+                <div class="chk"><div class="ct"><div class="t">Your identity</div><div class="d">ID, selfie, and personal details</div></div><div class="sbadge ok"><img src="assets/img/ico-badge-success.svg" alt="">Captured</div></div>
+                <div class="chk"><div class="ct"><div class="t">Brightline Freight LLC</div><div class="d">Business details and website</div></div><div class="sbadge info">On your phone</div></div>
+              </div>
+              <div class="next r"><div class="t">What happens next</div><ul><li>We check you and your business against our data sources.</li><li>You can close this page.</li><li>We'll email you when the review is done.</li></ul></div>
+            </div>
+            <div class="actions r"><div class="btn" id="bs">Return to site</div></div>
+          </div></section>
+
+          <!-- V · ID check on the phone: the short flow's second screen (Figma 1404:15358, 1404:15632, 1404:15493).
+               The page follows the phone through three states: link sent, ID in progress, all done. -->
+          <section class="screen" id="sv"><div class="content">
+            <div class="hd">
+              <img class="logo r" src="assets/img/customer-logo-tile.svg" alt="">
+              <div class="heading"><h1 class="r">Verify your ID document</h1><p class="lede r" style="width:485px">Continue on your phone. This page updates on its own, and you can restart any step if needed.</p></div>
+            </div>
+            <div class="body">
+              <div class="col" style="gap:16px">
+                <div class="vcard r" id="vcard">
+                  <div class="vlay" id="vA"><div class="villo"><svg class="ill" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 64 64" style="left:0px;top:0px;width:64px;height:64px"><path class="i-back" d="M48 14H36C32.6863 14 30 16.6863 30 20V48C30 51.3137 32.6863 54 36 54H48C51.3137 54 54 51.3137 54 48V20C54 16.6863 51.3137 14 48 14Z" fill="#CBD2D9"/><path class="i-main" d="M33 8H19C15.134 8 12 11.134 12 15V47C12 50.866 15.134 54 19 54H33C36.866 54 40 50.866 40 47V15C40 11.134 36.866 8 33 8Z" fill="#00CA97"/><path class="i-a" d="M29.5 13H22.5C21.6716 13 21 13.6716 21 14.5C21 15.3284 21.6716 16 22.5 16H29.5C30.3284 16 31 15.3284 31 14.5C31 13.6716 30.3284 13 29.5 13Z" fill="white"/><path class="i-b" d="M26 50.1C27.4359 50.1 28.6 48.9359 28.6 47.5C28.6 46.0641 27.4359 44.9 26 44.9C24.5641 44.9 23.4 46.0641 23.4 47.5C23.4 48.9359 24.5641 50.1 26 50.1Z" fill="white"/><path class="i-chk" pathLength="1" d="M19 30.5L23 34.5L32 25.5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="white"/></svg></div><div class="help"><b>Open the link on your phone</b><p style="width:331px">We texted it to +1 (214) 555-0111. Tap it to start the ID photos.</p></div></div>
+                  <div class="vlay" id="vB"><div class="villo"><svg class="ill" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 48 38" style="left:8px;top:13.2px;width:48px;height:38px"><path class="i-back" d="M41 10H15C11.134 10 8 13.134 8 17V31C8 34.866 11.134 38 15 38H41C44.866 38 48 34.866 48 31V17C48 13.134 44.866 10 41 10Z" fill="#CBD2D9"/><path class="i-main" d="M33 0H7C3.13401 0 0 3.13401 0 7V21C0 24.866 3.13401 28 7 28H33C36.866 28 40 24.866 40 21V7C40 3.13401 36.866 0 33 0Z" fill="#00CA97"/><path class="i-a" d="M11 14.5C13.4853 14.5 15.5 12.4853 15.5 10C15.5 7.51472 13.4853 5.5 11 5.5C8.51472 5.5 6.5 7.51472 6.5 10C6.5 12.4853 8.51472 14.5 11 14.5Z" fill="white"/><path class="i-b" d="M4.5 21C4.5 19.2761 5.18482 17.6228 6.40381 16.4038C7.62279 15.1848 9.27609 14.5 11 14.5C12.7239 14.5 14.3772 15.1848 15.5962 16.4038C16.8152 17.6228 17.5 19.2761 17.5 21H4.5Z" fill="white"/><path class="i-l1" d="M32.5 7H23.5C22.6716 7 22 7.67157 22 8.5C22 9.32843 22.6716 10 23.5 10H32.5C33.3284 10 34 9.32843 34 8.5C34 7.67157 33.3284 7 32.5 7Z" fill="white"/><path class="i-l2" d="M28.5 13H23.5C22.6716 13 22 13.6716 22 14.5C22 15.3284 22.6716 16 23.5 16H28.5C29.3284 16 30 15.3284 30 14.5C30 13.6716 29.3284 13 28.5 13Z" fill="white"/></svg></div><div class="help"><b>Photographing their ID</b><p style="width:331px">We cleared the first attempt. This page moves forward when they finish the retake.</p></div></div>
+                  <div class="vlay" id="vC"><div class="villo"><svg class="ill" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 50 48" style="left:7px;top:8.2px;width:50px;height:48px"><path class="i-back" d="M28 0C33.8348 0 39.4306 2.31785 43.5564 6.44365C47.6822 10.5695 50 16.1652 50 22H28V0Z" fill="#CBD2D9"/><path class="i-main" d="M21 48C32.598 48 42 38.598 42 27C42 15.402 32.598 6 21 6C9.40202 6 0 15.402 0 27C0 38.598 9.40202 48 21 48Z" fill="#00CA97"/><path class="i-chk" pathLength="1" d="M11.5 27.5L18 34L30.5 21" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/></svg></div><div class="help"><b>All done on your phone</b><p style="width:361px">We have what we need. Continue here to add your business details.</p></div></div>
+                </div>
+                <div class="vtl">
+                  <div class="vrow r" id="vr1" style="--on:1">
+                    <div class="vc"><img class="o" src="assets/img/ico-mobile-white.svg" alt=""></div>
+                    <div class="vtx"><div class="vti"><span class="b">Open the link</span></div><div class="vsu"><span class="a">We texted it to +1 (214) 555-0111</span><span class="b">Opened on their phone</span></div></div>
+                    <div class="vbd"><div class="vbadge prog"><img class="spin" src="assets/img/ico-badge-progress.svg" alt="">Link sent</div><div class="vbadge succ"><img src="assets/img/ico-badge-success.svg" alt="">Success</div></div>
+                    <div class="vcn"><i></i></div>
+                  </div>
+                  <div class="vrow r" id="vr2">
+                    <div class="vc"><img class="w" src="assets/img/ico-identity-waiting.svg" alt=""><img class="o" src="assets/img/ico-identity-white.svg" alt=""></div>
+                    <div class="vtx"><div class="vti"><span class="a">ID document</span><span class="b">ID document</span></div><div class="vsu"><span class="a">Front and back of their ID</span><span class="b">Front and back captured</span></div></div>
+                    <div class="vbd"><div class="vbadge wait">Waiting</div><div class="vbadge prog"><img class="spin" src="assets/img/ico-badge-progress.svg" alt="">In progress</div><div class="vbadge succ"><img src="assets/img/ico-badge-success.svg" alt="">Success</div></div>
+                    <div class="vcn"><i></i></div>
+                  </div>
+                  <div class="vrow r" id="vr3">
+                    <div class="vc"><img class="w" src="assets/img/ico-user-waiting.svg" alt=""><img class="o" src="assets/img/ico-user-white.svg" alt=""></div>
+                    <div class="vtx"><div class="vti"><span class="a">Selfie</span><span class="b">Selfie</span></div><div class="vsu"><span class="a">A quick photo to match the ID</span><span class="b">Photo captured</span></div></div>
+                    <div class="vbd"><div class="vbadge wait">Waiting</div><div class="vbadge prog"><img class="spin" src="assets/img/ico-badge-progress.svg" alt="">In progress</div><div class="vbadge succ"><img src="assets/img/ico-badge-success.svg" alt="">Success</div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="actions r"><div class="btn" id="bv" style="--dis:1">Continue</div></div>
+            </div>
+          </div></section>
+        </div>
+      </div>
+      <div id="clicks"></div>
+      <svg id="cursor" viewBox="0 0 26 32"><path d="M2.2 1.6 L2.2 23.2 L8 18 L11.9 26.6 L15.5 25 L11.7 16.6 L19.4 16.6 Z" fill="#08131e" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <div id="notch"><i></i></div>
+    </div>
+    <!-- the ring of flickering digits that carries the wireframe-to-UI change -->
+    <canvas id="pulse"></canvas>
+  </div>
+  <!-- the depth-of-field blur layers are added here by scene.js -->
+  </div>
+  <!-- the closing card, on the backdrop alone: a line about the product -->
+  <div id="outro">
+    <div class="oc" id="o2"><span class="ol">Verify a business</span><span class="ol">and screen it for risk.</span></div>
+  </div>
+  <!-- the wave of digits that washes up the whole frame and unveils the UI -->
+  <canvas id="wave"></canvas>
+</div>
+<script src="dials.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>

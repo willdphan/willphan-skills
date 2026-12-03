@@ -1,0 +1,429 @@
+@font-face{font-family:"Inconsolata";font-weight:400;src:url(assets/fonts/Inconsolata-Regular.woff2) format("woff2")}
+
+:root{--sf:"SF Pro","SF Pro Text",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--lw:1}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#02284a;overflow:hidden}
+img{display:block}
+
+/* ---------- stage + wireframe browser ---------- */
+#stage{position:relative;width:var(--W);height:var(--H);overflow:hidden;background:#02284a}
+/* The group is stretched per axis so the glow spans the frame; that isolates it, so it carries its own navy for the leaks to add onto. */
+.bgart{position:absolute;left:0;bottom:0;width:510px;height:296px;transform-origin:0 100%;transform:translate(var(--bgtx,0px),0) scale(var(--bgkx,1),var(--bgky,1));pointer-events:none}
+.bgart .navy{position:absolute;inset:-400px;background:#02284a}
+#viewbg{display:none}
+.leak{position:absolute;display:flex;align-items:center;justify-content:center;mix-blend-mode:plus-lighter;opacity:var(--bga,1)}
+.leak .rot{position:relative;flex:none}
+.leak img{position:absolute;max-width:none}
+.leak.l1{left:-394px;top:-440px;width:1062.6px;height:896.1px}
+.leak.l1 .rot{width:834.2px;height:684.6px;transform:rotate(118.47deg) scale(-1,1) skewX(-42.22deg)}
+.leak.l1 img{left:-4.56%;top:-5.56%;width:109.12%;height:111.12%}
+.leak.l2{left:-333.2px;top:-296.3px;width:1089.7px;height:938.5px}
+.leak.l2 .rot{width:869.6px;height:702.9px;transform:rotate(117.97deg) scale(-1,1) skewX(-42deg)}
+.leak.l2 img{left:-4.75%;top:-5.88%;width:109.5%;height:111.76%}
+#grain{position:absolute;left:0;top:0;width:var(--W);height:var(--H);opacity:.3;mix-blend-mode:overlay;pointer-events:none}
+/* While the depth-of-field layers (.lens) are on, #view carries a mask that hides nothing. A masked element is a
+   backdrop root, so the layers blur the wireframe alone and leave the backdrop gradient and its grain sharp. */
+#view{position:absolute;left:0;top:0;width:var(--W);height:var(--H);isolation:isolate}
+#view.dof{-webkit-mask-image:linear-gradient(#000,#000);mask-image:linear-gradient(#000,#000)}
+.lens{position:absolute;left:0;top:0;width:var(--W);height:var(--H);pointer-events:none;display:none}
+/* Daylight lying across the scene (scene.js, LIGHT): two layers the size of the frame, each holding a sheet that lies
+   in the window's plane. .shade multiplies what is under it where no light falls; .sun is laid over what is lit. */
+.lightlay{position:absolute;left:0;top:0;width:var(--W);height:var(--H);overflow:hidden;pointer-events:none}
+.lightlay.shade{mix-blend-mode:multiply}
+.lightlay.sun{mix-blend-mode:overlay}
+.lightlay i{position:absolute;left:0;top:0;display:block;transform-origin:0 0}
+/* the shadows the raised pieces throw in that light (scene.js, THROW): shapes in the page's plane, over the sheet
+   in each of the light's layers, together in .casts, which is cut away where a raised face is */
+.lightlay .casts{position:absolute;left:0;top:0;width:var(--W);height:var(--H)}
+.lightlay .cast{position:absolute;left:0;top:0;transform-origin:0 0;display:none}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#wirewin{position:absolute;left:0;top:0}
+#chrome{position:absolute;left:0;top:0;overflow:visible}
+/* Strokes are solid white and their group carries the transparency, so lines that meet or cross never add up to a brighter patch. */
+.lines{opacity:.76}
+/* --inv runs 0 to 1 as the window's light surfaces come up behind the linework: white-on-dark becomes slate-on-light. */
+.ln{fill:none;stroke:color-mix(in srgb,#5b6674 calc(var(--inv,0)*100%),#fff);stroke-width:calc(var(--lw)*1px);stroke-linecap:round;stroke-linejoin:round}
+.rdot{transform-box:fill-box;transform-origin:center}
+/* the light that leads each stroke as it draws */
+.tr{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
+.orb{fill:url(#orbG)}
+#dots circle{fill:color-mix(in srgb,rgb(91 102 116 / .28) calc(var(--inv,0)*100%),rgb(255 255 255 / .4));transform-box:fill-box;transform-origin:center}
+#lock{transform-box:fill-box;transform-origin:center}
+#ctext{position:absolute;left:0;top:0;color:#fff;font-family:var(--sf);-webkit-font-smoothing:antialiased}
+#fav{position:absolute;left:159px;top:11px;width:24px;height:24px}
+#ttl{position:absolute;left:198px;top:11px;font-size:16px;line-height:24px;font-weight:500;white-space:nowrap}
+#url{position:absolute;left:300px;top:67px;font-size:17px;line-height:24px;font-weight:400;white-space:pre;letter-spacing:.1px}
+#ucar{display:inline-block;width:1.5px;height:20px;background:#fff;vertical-align:-4px;margin-left:2px}
+
+/* The real window sits 1px proud of the wireframe outline on every side so it fully covers that hairline once revealed. */
+/* #uiwin reaches 240px beyond the window on every side so that its mask covers the window's shadow as well. */
+#uiwin{position:absolute;left:-240px;top:-240px;width:calc(var(--VW) + 480px);height:calc(var(--HT) + 480px)}
+#winshadow{position:absolute;left:240px;top:240px;width:var(--VW);height:var(--HT);border-radius:15px;box-shadow:0 34px 90px rgba(0,10,40,.5),0 6px 18px rgba(0,10,40,.28);opacity:0}
+#realwin{position:absolute;left:239px;top:239px;width:calc(var(--VW) + 2px);height:calc(var(--HT) + 2px);border-radius:16px;overflow:hidden;background:#fff;z-index:0}
+/* a dark veil over the whole window dims its screens a little, as a display looks in a photograph (--dim, set by scene.js);
+   it lies over the pieces that stand above the page (z-index 3) and under the laptop's notch. The window keeps its own
+   stacking order (z-index 0, above), so the veil stays inside it: left to the page's, it lay over the arriving pieces as
+   they landed, which carry the veil themselves, and each went grey for a moment */
+#realwin::after{content:"";position:absolute;inset:0;z-index:4;border-radius:inherit;background:rgb(10 22 44 / var(--dim,0));pointer-events:none}
+/* The laptop the finished window sits in (16:9 cut, #uiwin.mac): a MacBook Pro's lid, seen in the window's own plane.
+   The window is its display. .lid is the aluminium edge (--mr wide), .glass the black border round the display (--mb,
+   and --mchin below it), and #notch the camera housing, which dips into the top of the display. --msh, set by
+   scene.js for each camera, is the lid's thickness, drawn on the sides the camera can see. */
+#mac,#notch{display:none;opacity:0;pointer-events:none}
+#uiwin.mac{--mb:16px;--mr:2.5px;--mchin:24px}
+#uiwin.mac #mac,#uiwin.mac #notch{display:block}
+#uiwin.mac #winshadow{display:none}
+#mac{position:absolute;left:calc(240px - var(--mb) - var(--mr));top:calc(240px - var(--mb) - var(--mr));width:calc(var(--VW) + 2*var(--mb) + 2*var(--mr));height:calc(var(--HT) + var(--mb) + var(--mchin) + 2*var(--mr))}
+#mac .lid{position:absolute;inset:0;border-radius:calc(16px + var(--mb) + var(--mr));background:linear-gradient(168deg,#585c66 0,#2c2f36 34%,#1b1d22 100%);
+  box-shadow:var(--msh,0 0 #0000),0 34px 90px rgba(0,10,40,.5),0 6px 18px rgba(0,10,40,.28)}
+#mac .glass{position:absolute;inset:var(--mr);border-radius:calc(16px + var(--mb));background:linear-gradient(150deg,#0d1016 0,#030406 46%,#000 100%);box-shadow:inset 0 0 0 .75px rgb(255 255 255 / .07)}
+#notch{position:absolute;left:calc(240px + var(--VW)/2 - 95px);top:239px;width:190px;height:31px;border-radius:0 0 10px 10px;background:#020305;z-index:5}
+#notch::before,#notch::after{content:"";position:absolute;top:1px;width:7px;height:7px}
+#notch::before{left:-7px;background:radial-gradient(circle at 0 100%,transparent 6.5px,#020305 7px)}
+#notch::after{right:-7px;background:radial-gradient(circle at 100% 100%,transparent 6.5px,#020305 7px)}
+#notch i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4.5px 0 0 -4px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#33405f 0,#0c111d 52%,#04060b 100%);box-shadow:0 0 0 1.25px #10131a}
+#rchrome{position:absolute;left:1px;top:1px;width:var(--VW);height:112px;color:#1b242d;font-family:var(--sf);-webkit-font-smoothing:antialiased}
+#rchrome svg{position:absolute;left:0;top:0}
+#rfav{position:absolute;left:159px;top:11px;width:24px;height:24px}
+#rttl{position:absolute;left:198px;top:11px;font-size:16px;line-height:24px;font-weight:500;white-space:nowrap}
+#rurl{position:absolute;left:300px;top:67px;font-size:17px;line-height:24px;font-weight:400;white-space:pre;letter-spacing:.1px}
+#pulse{position:absolute;pointer-events:none}
+#wave{position:absolute;left:0;top:0;pointer-events:none}
+#viewport{position:absolute;left:1px;top:113px;width:var(--VW);height:var(--VH);overflow:hidden}
+#wire{position:absolute;left:0;top:112px;overflow:visible}
+#wire .bar{fill:color-mix(in srgb,rgb(91 102 116 / .2) calc(var(--inv,0)*100%),rgb(255 255 255 / .26));transform-box:fill-box;transform-origin:0 50%}
+/* The finished UI's solid pieces while they hover above the wireframe (16:9 cut): a copy of the component (.rs-top),
+   whose thickness scene.js draws under its face as box shadows, and its shadow on the drawing (.rs-sh). #rise lies
+   over the world, and each of these carries the camera's transform and its own height above the window (scene.js,
+   buildRise). The shadows are together in .rs-under, which is cut away where a face is; .rs-fr is a face's frost, a
+   layer the size of the frame cut to the face's outline. .g-dis is Continue, which arrives as a button that cannot
+   be pressed yet. */
+#rise{position:absolute;left:0;top:0;pointer-events:none}
+#rise .rs-under,#rise .rs-fr,#rise .rs-wall,#rise .rs-walls{position:absolute;left:0;top:0;width:var(--W);height:var(--H)}   /* .rs-wall: a piece's thickness, cut to the wall the camera sees (scene.js, WALL3D) */
+#rise .rs-top,#rise .rs-sh,#rise .rs-sh2,#rise .rs-dc{position:absolute;left:0;top:0;transform-origin:0 0}   /* .rs-dc: a piece's cipher of numbers, on its face while it is decoded (scene.js, DEC) */
+#rise .rs-top::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgb(10 22 44 / var(--dim,0));pointer-events:none}   /* the window's veil, on the pieces that are not in it yet */
+/* A piece is glass: its face is the copy's own background, see-through (--lface), so the drawing under it shows
+   through, softened by the face's frost (.rs-fr). */
+#rise .rs-sh{background:rgb(0 10 44 / .9)}
+/* The pieces' gloss and shadow, after the raised pills of a Linear film the user pointed to: a sheen across the face
+   with a thin bright line along its edge (.rs-gl, over the copy), and under the piece a second, wide shadow
+   (.rs-sh2). White laid over a card only fades its icon and words, so a card's light lies under them (--lbg, set by
+   scene.js) and what is over them is the shade that gathers toward its near corner. The lines are half a pixel round
+   the face and three quarters along its top: at 1px, next to the line of light on the pane's edge, they read as a
+   wide border. */
+#rise .rs-gl{position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+#rise .rs-gl.g-card{background:linear-gradient(125deg,rgb(26 52 120 / 0) 0,rgb(26 52 120 / 0) 38%,rgb(26 52 120 / .11) 100%);
+  box-shadow:inset 0 0 0 .5px rgb(255 255 255 / .5),inset 0 .75px 0 #fff}
+#rise .rs-gl.g-blue{background:linear-gradient(118deg,rgb(255 255 255 / .42) 0,rgb(255 255 255 / .08) 26%,rgb(255 255 255 / 0) 52%,rgb(var(--btn-sheen,0 36 24) / .22) 100%);
+  box-shadow:inset 0 0 0 .5px rgb(var(--btn-line,0 56 38) / .5),inset 0 .75px 0 rgb(255 255 255 / .62)}
+#rise .rs-gl.g-ink{background:linear-gradient(118deg,rgb(255 255 255 / .42) 0,rgb(255 255 255 / .08) 26%,rgb(255 255 255 / 0) 52%,rgb(0 8 60 / .22) 100%);
+  box-shadow:inset 0 0 0 .5px rgb(0 22 110 / .5),inset 0 .75px 0 rgb(255 255 255 / .62)}   /* the customer's logo tile: navy whatever the button's colour */
+#rise .rs-gl.g-dis{background:linear-gradient(118deg,rgb(255 255 255 / .3) 0,rgb(255 255 255 / .06) 26%,rgb(255 255 255 / 0) 52%,rgb(var(--btn-sheen-off,20 44 36) / .12) 100%);
+  box-shadow:inset 0 0 0 .5px rgb(var(--btn-line-off,60 84 74) / .3),inset 0 .75px 0 rgb(255 255 255 / .7)}
+#rise .rs-sh2{background:rgb(0 6 30)}
+/* ---------- the blueprint: the sheet, grid, rulers and measures drawn with the wireframe. White ink at a few strengths;
+   --hi is the one measure each shot picks out. Widths follow --lw, so lines keep their weight on screen at any zoom. ---------- */
+#bp{position:absolute;left:0;top:0;overflow:visible;--hi:#9af1e4;font-family:"Inconsolata",ui-monospace,monospace;-webkit-font-smoothing:antialiased}
+#bp .g1{fill:none;stroke:rgb(255 255 255 / .055);stroke-width:calc(var(--lw)*.5px)}
+#bp .g2{fill:none;stroke:rgb(255 255 255 / .11);stroke-width:calc(var(--lw)*.5px)}
+#bp .hl{fill:none;stroke:rgb(255 255 255 / .38);stroke-width:calc(var(--lw)*.55px)}
+#bp .hatch{fill:url(#bpHatch);stroke:none}
+#bp .sheet{fill:none;stroke:rgb(255 255 255 / .28);stroke-width:calc(var(--lw)*.6px)}
+#bp .sheet.in{stroke:rgb(255 255 255 / .18)}
+#bp .tick{fill:none;stroke:rgb(255 255 255 / .46);stroke-width:calc(var(--lw)*.55px)}
+#bp .band{fill:color-mix(in srgb,var(--hi) 18%,transparent);stroke:none}
+#bp .cl{fill:none;stroke:var(--hi);stroke-width:calc(var(--lw)*.9px)}
+#bp .guide{fill:none;stroke:rgb(255 255 255 / .3);stroke-width:calc(var(--lw)*.55px);stroke-dasharray:3 4}
+#bp .guide.ctr{stroke-dasharray:11 3 2 3}
+#bp .cell{fill:none;stroke:rgb(255 255 255 / .24);stroke-width:calc(var(--lw)*.5px);stroke-dasharray:3 4}
+#bp .cm{fill:none;stroke:rgb(255 255 255 / .5);stroke-width:calc(var(--lw)*.5px)}
+#bp .ext{fill:none;stroke:rgb(255 255 255 / .32);stroke-width:calc(var(--lw)*.5px)}
+#bp .ext.hi{stroke:color-mix(in srgb,var(--hi) 60%,transparent)}
+#bp .dl{fill:none;stroke:rgb(255 255 255 / .78);stroke-width:calc(var(--lw)*.9px);stroke-linecap:butt}
+#bp .hi .dl{stroke:var(--hi);stroke-width:calc(var(--lw)*1.2px)}
+#bp .ld{fill:none;stroke:rgb(255 255 255 / .5);stroke-width:calc(var(--lw)*.55px);stroke-linejoin:round}
+#bp .box{fill:none;stroke:rgb(255 255 255 / .42);stroke-width:calc(var(--lw)*.6px)}
+#bp .dot{fill:rgb(255 255 255 / .85)}
+/* the family is repeated on the text itself: the page's own .sub rule would otherwise set the second lines of notes in its sans */
+#bp text{font-family:"Inconsolata",ui-monospace,monospace;fill:rgb(255 255 255 / .84);font-size:13.5px;letter-spacing:.06em;white-space:pre}
+#bp .num{font-size:10.5px;letter-spacing:.04em;fill:rgb(255 255 255 / .6)}
+#bp .sub{font-size:11.5px;fill:rgb(255 255 255 / .58)}
+#bp .mi text{font-size:10.5px;letter-spacing:.04em;fill:rgb(255 255 255 / .72)}
+#bp .hi text,#bp text.hi{fill:var(--hi)}
+#cursor{position:absolute;left:0;top:0;width:31px;height:38px;transform-origin:0 0;overflow:visible;filter:drop-shadow(0 2px 3px rgba(8,19,30,.28))}
+.rip{position:absolute;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(0,202,151,.55);background:rgba(0,202,151,.08)}
+.rip.g{border-color:rgb(96 104 116 / .5);background:rgb(96 104 116 / .1)}
+/* the round cursor of the welcome screen: a translucent gray disc, placed by its centre. --p runs 0 to 1 while it
+   presses, and darkens it. A faint light rim inside its edge keeps it visible on the blue button. */
+/* The pointer is a see-through white disc (it was a dark grey one; the user, 2026-11-12, of it on Continue: "make the pointer circle a
+   translucenet white not dark"). On the white page its fine grey outline and its shadow were what showed it.
+   Since 2026-11-15 it is a dark see-through disc with no outline and no shadow (the user, of it resting on the
+   picked card: "rm the border of the cursor and its shadown. make the cursor bg fill a dark translcuent not
+   light. also dont make it to dark"). --dc is its colour, --da how solid it is and --dp how much more while it
+   presses (scene.js sets them); .white is the white one, kept behind ?pointer=white. */
+.dot{--p:0;position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgb(var(--dc) / calc(var(--da) + var(--dp)*var(--p)));opacity:0;
+  translate:calc(var(--bx,0)*1px) calc(var(--by,0)*1px)}   /* --bx, --by: how far the pointer's path bows off the straight line (scene.js, glide) */
+.dot.white{background:rgb(255 255 255 / calc(.5 + .28*var(--p)));box-shadow:inset 0 0 0 1px rgb(255 255 255 / .95),0 0 0 1px rgb(8 19 30 / .13),0 2px 10px rgb(8 19 30 / .24)}
+
+/* ---------- the closing card: white on the backdrop, above its grain ---------- */
+#outro{display:none;position:absolute;left:0;top:0;width:var(--W);height:var(--H);z-index:2;pointer-events:none;color:#fff;font-family:var(--sf);-webkit-font-smoothing:antialiased}
+.oc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}
+#o2{flex-direction:column}
+.ol{font-weight:600;font-size:72px;line-height:88px;letter-spacing:-.5px;white-space:nowrap}
+
+
+/* ---------- KYB page (values from the Figma file) ---------- */
+#page{position:absolute;inset:0;background:#fff;color:#08131e;font-family:var(--sf);-webkit-font-smoothing:antialiased}
+#sidebar{position:absolute;left:10px;top:10px;bottom:10px;width:384px;background:#eaedf0;border-radius:24px;padding:24px 16px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:14px;padding-left:16px;height:36px;flex:none}
+/* the customer's logo on no background (it was a 36px tile, .bdg, with a 85.97 x 15.357 wordmark, .word, beside it) */
+.brand .lg{width:91.92px;height:32px}
+/* the steps: Get started, then two titled sections (.sec with its .sech), 20px apart; rows in a section are 1px apart */
+.steps{position:relative;margin-top:48px;display:flex;flex-direction:column;gap:20px;flex:none}
+.sec{display:flex;flex-direction:column;gap:1px}
+.sec.end{height:52px}
+.sech{height:28px;display:flex;align-items:center;padding:0 14px 0 16px;font-weight:600;font-size:14px;line-height:20px;color:rgb(107 119 133 / .75);white-space:nowrap}
+#pill{position:absolute;left:0;right:0;top:0;height:52px;border-radius:12px;background:#fff}
+.step{--act:0;--done:0;position:relative;height:52px;display:flex;align-items:center;gap:8px;padding:0 14px 0 8px}
+.step .ico{position:relative;width:36px;height:36px;flex:none}
+.step .ico img{position:absolute;left:9px;top:9px;width:18px;height:18px}
+.step .ico .g{opacity:max(0,calc(1 - var(--act) - var(--done)))}
+.step .ico .a{opacity:calc(var(--act)*(1 - var(--done)))}
+.step .ico .d{opacity:var(--done)}
+.step .lbl{position:relative;font-size:18px;line-height:24px;white-space:nowrap}
+.step .lbl .m{font-weight:500;color:#5b6674;opacity:calc(1 - var(--act))}
+.step .lbl .s{position:absolute;left:0;top:0;font-weight:600;color:#08131e;opacity:var(--act)}
+/* the chevron the last step carries once the application is in (--chev) */
+.step .chev{margin-left:auto;width:16.183px;height:16.183px;flex:none;transform:rotate(-90deg);opacity:var(--chev,0)}
+.progress{margin-top:auto;padding:0 12px 0 16px;display:flex;flex-direction:column;gap:8px;flex:none}
+.progress .t{font-weight:600;font-size:14px;line-height:16px;color:#08131e;white-space:nowrap}
+.progress .track{position:relative;height:3px;border-radius:2px;background:#d7dde3}
+.progress .bar{position:absolute;left:0;top:0;height:3px;border-radius:2px;background:#00ca97;width:50px}
+
+#main{position:absolute;left:394px;top:10px;right:10px;bottom:10px;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;justify-content:center;align-items:safe center;padding:175px 0}
+.content{width:560px;flex:none;display:flex;flex-direction:column;gap:20px}
+.content.wide{width:640px}
+.hd{display:flex;flex-direction:column;gap:24px}
+.logo{width:48.548px;height:48.548px;border-radius:9.1px}
+.heading{display:flex;flex-direction:column;gap:8px;padding-bottom:12px}
+h1{font-family:var(--sf);font-weight:600;font-size:28px;line-height:36px;color:#08131e;white-space:nowrap}
+.lede{font-weight:500;font-size:18px;line-height:22px;color:#1b242d;width:440px}
+.body{display:flex;flex-direction:column;gap:40px}
+.col{display:flex;flex-direction:column}
+.actions{height:52px;display:flex;gap:12px}
+/* --btn is the brand's button colour and --btn-off its grey while it cannot be pressed; scene.js sets them, and the
+   glass of a button's raised forms, from one place (BUTTONS). What stands here is the film's green. */
+.btn{--press:0;--dis:0;height:48px;flex:1;border-radius:12px;color:#fff;font-weight:600;font-size:16px;line-height:24px;display:flex;align-items:center;justify-content:center;padding:0 16px;white-space:nowrap;
+  background:color-mix(in srgb,color-mix(in srgb,var(--btn-off,#b9c4bf) calc(var(--dis)*100%),var(--btn,#0b3d2e)) calc(var(--lface,1)*100%),transparent);   /* --lface: how much of its colour a raised piece's face keeps (scene.js, GLASS) */
+  background-image:var(--lbg,none);   /* --lbg: what lies on a raised piece's face, under its words: the pane's tint and the light of a shimmer (scene.js, lift) */
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.1)) brightness(calc(1 - .12*var(--press)));
+  transform:scale(calc(1 - .018*var(--press)));
+  box-shadow:var(--lsh,0 0 #0000)}   /* --lsh: a piece's side and shadow while it stands above the page (scene.js, lift) */
+.btn.sec{flex:none;background:#fff;color:#111;border:1px solid #e3e5e6;filter:none}
+.btn.fit{flex:none}
+
+/* the last screen, "Your application is in" (Figma 1088:27104): the two checks, and what happens next */
+.checks{border:1px solid #dde3e9;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.chk{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.chk + .chk{border-top:1px solid #dde3e9}
+.chk .ct{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px;line-height:20px;white-space:nowrap}
+.chk .ct .t{font-family:var(--sf);font-weight:500;color:#08131e}
+.chk .ct .d{font-family:var(--sf);font-weight:400;color:#4f5c69}
+.sbadge{flex:none;border-radius:7px;padding:6px 14px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;line-height:15px;white-space:nowrap}
+.sbadge img{width:10px;height:10px}
+.sbadge.ok{background:#e8fbf4;color:#0ea08a;padding-left:10px}
+.sbadge.info{background:#f1f0ff;color:#5d72dd}
+.next{background:#eaedf0;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.next .t{font-weight:600;font-size:16px;line-height:20px;color:#08131e;white-space:nowrap}
+.next ul{list-style:disc;font-family:var(--sf);font-weight:400;font-size:14px;line-height:20px;color:#5b6674}
+.next li{margin-left:21px}
+
+/* selectable option cards */
+.opts{display:flex;flex-direction:column;gap:12px}
+.opt{--sel:0;display:flex;align-items:flex-start;gap:16px;padding:18px;border-radius:12px;width:560px;
+  background:color-mix(in srgb,color-mix(in srgb,#effcf8 calc(var(--sel)*100%),#fff) calc(var(--lface,1)*100%),transparent);background-image:var(--lbg,none);
+  box-shadow:inset 0 0 0 calc(var(--ring,1px) + var(--sel)*1px) color-mix(in srgb,#00ca97 calc(var(--sel)*100%),#edeff3),0 0 16px rgba(17,17,17,calc(.08*var(--sel))),var(--lsh,0 0 #0000)}   /* --ring: the border's width, thinner on a copy in the air (scene.js, RISE.ring) */
+.opt.b{gap:14px;padding:17px}
+.oi{position:relative;width:36px;height:36px;border-radius:8px;flex:none;background:color-mix(in srgb,color-mix(in srgb,#00ca97 calc(var(--sel)*100%),#edeff3) calc(var(--chip,1)*100%),transparent)}   /* --chip: how much of their colour the tile and the radio keep on a copy in the air (scene.js, RISE.chip) */
+.oi img{position:absolute;left:8px;top:8px;width:20px;height:20px}
+.oi .dk{opacity:calc(1 - var(--sel))}
+.oi .wt{opacity:var(--sel)}
+.ot{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ot .t{font-family:var(--sf);font-weight:500;font-size:18px;line-height:20px;height:26px;display:flex;align-items:center;color:#08131e}
+.ot .d{font-weight:500;font-size:14px;line-height:20px;color:#4f5c69}
+.radio{width:20px;height:20px;border-radius:10px;flex:none;background:rgb(255 255 255 / var(--chip,1));box-shadow:inset 0 0 0 calc(1.5px + 4.5px*var(--sel)) color-mix(in srgb,#00ca97 calc(var(--sel)*100%),#edeff3)}
+
+/* checkboxes */
+.chkrow{display:flex;gap:8px;font-family:var(--sf);font-size:14px;line-height:20px;color:#08131e}
+.chkrow.top{align-items:flex-start;gap:10px}
+.chkrow.mid{align-items:center}
+.cb{--chk:0;width:17px;height:17px;flex:none;display:flex;align-items:center;justify-content:center}
+.cb img{width:12px;height:12px;opacity:var(--chk);transform:scale(calc(.4 + .6*var(--chk)))}
+.cb.sq{border-radius:5px;background:color-mix(in srgb,#00ca97 calc(var(--chk)*100%),#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,#00ca97 calc(var(--chk)*100%),#dde3e9)}
+.cb.rd{border-radius:8.5px;margin-top:1.5px;background:color-mix(in srgb,#00ca97 calc(var(--chk)*100%),#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,#00ca97 calc(var(--chk)*100%),#dde3e9)}
+.dim{color:#767676}
+
+/* inputs */
+.inp{--focus:0;height:58px;border-radius:12px;background:rgb(255 255 255 / var(--lface,1));background-image:var(--lbg,none);padding:0 16px 0 12px;display:flex;flex-direction:column;justify-content:center;font-weight:400;
+  border:1px solid color-mix(in srgb,#00ca97 calc(var(--focus)*100%),#dde3e9);
+  box-shadow:var(--lsh,0 0 #0000)}   /* a field being typed in has its blue outline and no glow beyond it (the user, 2026-11-13: "why does it have a blue shadow beyond the blue outline? Get rid of that") */
+.inp .l{font-size:12px;line-height:16px;color:#6b7785}
+.inp .l i{font-style:normal;color:#e62b39}
+.inp .v{font-size:16px;line-height:24px;height:24px;color:#1b242d;white-space:pre}
+.inp.row{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;padding:0 12px;font-family:var(--sf);font-size:16px;line-height:20px;color:#1b242d;
+  box-shadow:0 1px 2px rgba(0,0,0,.06),var(--lsh,0 0 #0000)}
+.inp.row .v{font-size:16px;line-height:20px;height:20px}
+.caret{display:inline-block;width:1.5px;height:18px;background:#0ca17d;vertical-align:-3px;margin-left:1px;opacity:0}
+.flabel{font-family:var(--sf);font-size:12px;line-height:18px;color:#6b7785}
+
+/* OTP */
+.otp{display:flex;gap:10px}
+.dg{--focus:0;width:52px;height:58px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--sf);font-weight:500;font-size:20px;line-height:28px;color:#08131e;
+  border:1px solid color-mix(in srgb,#00ca97 calc(var(--focus)*100%),#e0e0e0)}
+.dg span{display:block}
+.resend{font-family:var(--sf);font-size:14px;line-height:20px;color:#6b7785;display:flex;flex-direction:column;gap:4px;white-space:nowrap}
+
+/* banner + cards */
+.banner{background:#eaedf0;border-radius:12px;padding:16px 24px;display:flex;gap:12px;align-items:flex-start;font-weight:600;font-size:16px;line-height:24px;color:#4f5c69}
+.banner .iw{width:20px;height:24px;display:flex;align-items:center;justify-content:center;flex:none}
+.banner .iw img{width:20px;height:20px}
+.card{border:1px solid #e3e7ec;border-radius:12px;overflow:hidden;background:#fff}
+.card.found{border-color:#e8ecf0;border-radius:16px}
+.card .ch{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #e3e7ec;font-family:var(--sf);font-weight:500;font-size:14px;line-height:20px;color:#1b242d;white-space:nowrap}
+.card .ch img{width:16px;height:16px}
+.card .fh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #eef1f4;font-size:14px;line-height:20px;white-space:nowrap}
+.sp{flex:1}
+.avatar{width:40px;height:40px;border-radius:20px;background:#08131e;color:#fff;font-family:var(--sf);font-weight:500;font-size:14px;line-height:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.avatar.sm{width:34px;height:34px;border-radius:17px}
+.nm{font-family:var(--sf);font-weight:500;font-size:14px;line-height:20px;color:#08131e}
+.sub{font-family:var(--sf);font-size:14px;line-height:20px;color:#4f5c69}
+.pillbtn{background:#fff;border:1px solid #e3e7ec;border-radius:999px;padding:6px 14px;font-family:var(--sf);font-weight:500;font-size:14px;line-height:20px;color:#111}
+.kv{display:flex;align-items:center;gap:12px;padding:13px 18px;font-family:var(--sf);font-size:14px;line-height:20px}
+.kv .k{width:170px;flex:none;color:#4f5c69}
+.kv .val{flex:1;min-width:0;color:#1b242d}
+.kv img{width:16px;height:16px;flex:none}
+.kv .val.alt{font-family:var(--sf)}
+.kv .val small{display:block;font-size:12px;line-height:20px;color:#767676}
+
+/* ID handoff */
+.hcard{position:relative;background:#eaedf0;border-radius:12px;overflow:hidden;height:156px}
+.lay{position:absolute;left:0;top:0;right:0;display:flex;align-items:center;gap:20px;padding:20px}
+.lay.a{height:156px}
+.lay.b{height:106px}
+.plate{background:#fff;border-radius:12px;padding:10px;flex:none}
+.plate img{width:96px;height:96px}
+.illo{position:relative;width:64px;height:64px;flex:none}
+.illo img{position:absolute;left:7px;top:8.2px;width:50px;height:48px}
+.help{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.help b{font-weight:600;font-size:16px;line-height:22px;color:#08131e;white-space:nowrap}
+.help p{font-weight:500;font-size:14px;line-height:20px;color:#5b6674}
+.tl{padding:0 4px;display:flex;flex-direction:column;margin-top:24px}
+.tr{--on:0;--ok:0;position:relative;display:flex;align-items:center;gap:16px;padding:12px 14px 12px 0}
+.tr .c{position:relative;width:40px;height:40px;border-radius:20px;flex:none;background:color-mix(in srgb,#00ca97 calc(var(--on)*100%),#eaedf0)}
+.tr .c img{position:absolute;left:11px;top:11px;width:18px;height:18px}
+.tr .c .w{opacity:calc(1 - var(--on))}
+.tr .c .o{opacity:var(--on)}
+.tr .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;white-space:nowrap}
+.tr .ti{position:relative;height:22px;font-family:var(--sf);font-size:16px;line-height:22px}
+.tr .ti span,.tr .su span{position:absolute;left:0;top:0}
+.tr .ti .a{font-weight:500;color:#8a96a3;opacity:calc(1 - var(--on))}
+.tr .ti .b{font-weight:600;color:#0ca17d;opacity:var(--on)}
+.tr .su{position:relative;height:20px;font-weight:500;font-size:14px;line-height:20px}
+.tr .su .a{color:color-mix(in srgb,#6b7785 calc(var(--on)*100%),#a2acb7);opacity:calc(1 - var(--ok))}
+.tr .su .b{color:#6b7785;opacity:var(--ok)}
+.tr .bd{position:relative;width:130px;height:27px;flex:none}
+.badge{position:absolute;right:0;top:0;height:27px;border-radius:7px;padding:6px 14px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;line-height:15px;white-space:nowrap}
+.badge img{width:10px;height:10px}
+.badge.wait{background:#f2f4f7;color:#6b7785;opacity:calc(1 - var(--on))}
+.badge.prog{background:#f1f0ff;color:#5d72dd;padding-left:10px;opacity:calc(var(--on)*(1 - var(--ok)))}
+.badge.succ{background:#e8fbf4;color:#0ea08a;padding-left:10px;opacity:var(--ok)}
+.tr .cn{position:absolute;left:19px;top:57.5px;width:2px;height:19px;background:color-mix(in srgb,#00ca97 calc(var(--on)*100%),#e4e9ef)}
+.nophone{font-family:var(--sf);font-size:12px;line-height:18px;height:18px;margin-top:12px;color:#767676;white-space:nowrap;overflow:hidden}
+.nophone b{font-weight:400;color:#111}
+
+/* ID check on the phone: the short flow's second screen. --on: the step has started; --ok: it has succeeded;
+   --fill: how far the line down to the next step has run. */
+.vcard{position:relative;height:106px;background:rgb(234 237 240 / var(--lface,1));background-image:var(--lbg,none);border-radius:12px;overflow:hidden;box-shadow:var(--lsh,0 0 #0000)}
+/* a raised piece's pictures throw the same shadow down the pane as its words do (--lds, set with the words' own) */
+.lift-on .oi,.lift-on .radio,.lift-on .villo,.lift-on>img{filter:var(--lds)}
+.vlay{position:absolute;inset:0;display:flex;align-items:center;gap:20px;padding:20px}
+.villo{position:relative;width:64px;height:64px;flex:none}
+.villo img{position:absolute}
+/* The status card's pictures are drawn in the page (not image files), so that each of their parts can come in by
+   itself (scene.js, illoIn): a part is moved, sized and turned about its own middle by --tx, --ty, --sx, --sy; a
+   tick draws on along its length (--off, 1 to 0); a line of the ID grows from its left end. */
+.villo .ill{position:absolute;overflow:visible}
+.villo .ill path{transform-box:fill-box;transform-origin:50% 50%;translate:calc(var(--tx,0)*1px) calc(var(--ty,0)*1px);scale:var(--sx,1) var(--sy,1)}
+.villo .ill .i-chk{stroke-dasharray:1;stroke-dashoffset:var(--off,0)}
+.villo .ill .i-l1,.villo .ill .i-l2{transform-origin:0 50%}
+.vtl{padding:0 4px;display:flex;flex-direction:column}
+.vrow{--on:0;--ok:0;position:relative;display:flex;align-items:center;gap:16px;padding:12px 14px 12px 0}
+.vc{position:relative;width:40px;height:40px;border-radius:20px;flex:none;background:color-mix(in srgb,#00ca97 calc(var(--on)*100%),rgba(255,255,255,.6));box-shadow:inset 0 0 0 1px color-mix(in srgb,transparent calc(var(--on)*100%),#e4e9ef)}
+.vc img{position:absolute;left:11px;top:11px;width:18px;height:18px}
+.vc .w{opacity:calc(1 - var(--on))}
+.vc .o{opacity:var(--on)}
+.vtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;white-space:nowrap}
+.vti{position:relative;height:22px;font-size:16px;line-height:22px}
+.vti span,.vsu span{position:absolute;left:0;top:0}
+.vti .a{font-weight:500;color:#8a96a3;opacity:calc(1 - var(--on))}
+.vti .b{font-weight:600;color:#0ca17d;opacity:var(--on)}
+.vsu{position:relative;height:20px;font-weight:500;font-size:14px;line-height:20px}
+.vsu .a{color:color-mix(in srgb,#6b7785 calc(var(--on)*100%),#a2acb7);opacity:calc(1 - var(--ok))}
+.vsu .b{color:#6b7785;opacity:var(--ok)}
+.vbd{position:relative;width:130px;height:27px;flex:none}
+.vbadge{position:absolute;right:0;top:0;height:27px;border-radius:7px;padding:6px 14px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;line-height:15px;white-space:nowrap}
+.vbadge img{width:10px;height:10px}
+/* One badge goes before the next comes: each leaves over the first half of its row's change and the next arrives
+   over the second, so two labels are never read through each other (the lens keeps the badges sharp now). */
+.vbadge.wait{background:#f2f4f7;color:#6b7785;opacity:clamp(0,calc(1 - 2*var(--on)),1)}
+.vbadge.prog{background:#f1f0ff;color:#5d72dd;padding-left:10px;opacity:calc(clamp(0,calc(2*var(--on) - 1),1)*clamp(0,calc(1 - 2*var(--ok)),1))}
+.vbadge.succ{background:#e8fbf4;color:#0ea08a;padding-left:10px;opacity:clamp(0,calc(2*var(--ok) - 1),1)}
+.vcn{position:absolute;left:19px;top:57.5px;width:2px;height:19px;background:#e4e9ef}
+.vcn i{position:absolute;inset:0;background:#00ca97;transform-origin:50% 0;transform:scaleY(var(--fill,0))}
+
+/* owners */
+.rule{background:#eaedf0;border-radius:12px;padding:20px;display:flex;align-items:center;gap:20px}
+.rule>img{width:64px;height:64px;flex:none}
+.ocard{border:1px solid #e3e7ec;border-radius:12px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.tag{background:#e3f8f2;border-radius:6px;padding:2px 7px;font-weight:500;font-size:11px;line-height:14px;letter-spacing:.5px;color:#0ca17d}
+.q{font-weight:500;font-size:14px;line-height:20px;color:#111;white-space:nowrap}
+.q i{font-style:normal;color:#f44e66}
+.addbtn{height:48px;border:1px solid #eaeaea;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--sf);font-weight:500;font-size:16px;color:#111;box-shadow:0 2px 1px rgba(0,0,0,.03)}
+.addbtn img{width:16px;height:16px}
+
+/* ---------- the wireframe as a floating drawing (scene.js, HUD; the root carries .hud). The floor; the layers that
+   lie under the window's plane (the two mirror images and the floor's dotted lines); the drawing's two weights and
+   its small marks; the dust. Widths follow --lw, as everywhere, and a mirror image's --lw is several times the
+   drawing's, so its strokes are heavier before they are softened. ---------- */
+#floor{position:absolute;left:0;top:0;width:var(--W);height:var(--H);pointer-events:none;
+  background:radial-gradient(70% 90% at 82% 62%,rgb(226 238 240 / .13) 0,rgb(226 238 240 / 0) 100%),
+    linear-gradient(180deg,rgb(3 7 8 / .34) 0,rgb(3 7 8 / 0) 48%),
+    linear-gradient(97deg,rgb(20 26 27) 0,rgb(40 49 50) 18%,rgb(62 74 75) 34%,rgb(88 101 103) 50%,rgb(122 137 139) 66%,rgb(146 162 164) 82%,rgb(166 183 185) 100%)}
+.hudlay{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.hudlay svg{position:absolute;left:0;top:0;overflow:visible}
+.hudlay .ctext{position:absolute;left:0;top:0;color:#fff;font-family:var(--sf);-webkit-font-smoothing:antialiased;-webkit-text-stroke:var(--hud-words,.9px) #fff}
+.hudlay .ctext [data-of="fav"]{position:absolute;left:159px;top:11px;width:24px;height:24px}
+.hudlay .ctext [data-of="ttl"]{position:absolute;left:198px;top:11px;font-size:16px;line-height:24px;font-weight:500;white-space:nowrap}
+.hudlay .ctext [data-of="url"]{position:absolute;left:300px;top:67px;font-size:17px;line-height:24px;font-weight:400;white-space:pre;letter-spacing:.1px}
+.hud .lines{opacity:var(--hud-lines,1)}
+.hud #dots circle{fill:none;stroke:#fff;stroke-opacity:.9;stroke-width:calc(var(--lw)*.9px)}
+/* the marks (#hud) and the wireframe's dashes (.hbar): every rule names a class alone, so that it also styles the <use>
+   copies that make the mirror images (a copy is styled within its own tree, out of reach of a rule that names an ancestor) */
+#hud{position:absolute;left:0;top:0;overflow:visible}
+.hbar{fill:rgb(255 255 255 / .72);transform-box:fill-box;transform-origin:0 50%}
+.h-hl{fill:none;stroke:rgb(255 255 255 / .92);stroke-width:calc(var(--lw)*.9px);stroke-linecap:butt;stroke-linejoin:round}
+.h-thin{stroke:rgb(255 255 255 / .6);stroke-width:calc(var(--lw)*.6px)}
+.h-hv{fill:none;stroke:#fff;stroke-width:calc(var(--lw)*3.4px);stroke-linecap:butt;stroke-linejoin:miter}
+.h-sq{fill:#fff;stroke:none}
+.h-sqo{fill:none;stroke:rgb(255 255 255 / .9);stroke-width:calc(var(--lw)*.7px)}
+.h-cap{fill:none;stroke:rgb(255 255 255 / .9);stroke-width:calc(var(--lw)*.8px)}
+.h-cell{fill:none;stroke:rgb(255 255 255 / .45);stroke-width:calc(var(--lw)*.9px);stroke-linecap:round;stroke-dasharray:0 calc(var(--lw)*4.2px)}
+.h-lab{font-family:var(--sf);font-style:italic;font-weight:500;font-size:10px;letter-spacing:.07em;fill:rgb(255 255 255 / .95);stroke:none;white-space:pre;-webkit-font-smoothing:antialiased}
+.h-sub{font-size:8.5px;fill:rgb(255 255 255 / .68)}
+.h-mi{font-size:8px;letter-spacing:.06em;fill:rgb(255 255 255 / .8)}
+.h-hi{font-weight:600}
+#fdots .dt{fill:none;stroke:rgb(255 255 255 / .68);stroke-width:calc(var(--lw)*1.3px);stroke-linecap:round;stroke-dasharray:0 calc(var(--lw)*5.6px)}
+#fdots .dT{fill:none;stroke:rgb(255 255 255 / .5);stroke-width:calc(var(--lw)*2.7px);stroke-linecap:round;stroke-dasharray:0 calc(var(--lw)*8.4px)}
+#dust{position:absolute;left:0;top:0;width:var(--W);height:var(--H);pointer-events:none}
+#dust i{position:absolute;left:0;top:0;display:block;border-radius:50%}

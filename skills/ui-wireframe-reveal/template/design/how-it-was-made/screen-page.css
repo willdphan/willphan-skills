@@ -1,0 +1,29 @@
+
+/* ====================================================================================================================
+   The page's own changes to the KYB film's styles, the same for every clip (appended by build.py before screen.css,
+   the UI's). The ground, the drawing's colour and the shadows are not here either: theme.mjs derives them from the UI
+   (theme.css, appended last).
+   ==================================================================================================================== */
+/* the drawing's figures: a plain mono, light weights; the heavy weight halved; outlines inside the UI finer */
+.h-lab{font-family:"Inconsolata",ui-monospace,monospace;font-style:normal;font-weight:400;font-size:10.5px;letter-spacing:.1em}
+.h-sub{font-size:9px}
+.h-mi{font-size:8.5px;letter-spacing:.08em}
+.h-hi{font-weight:400}
+.h-hv{stroke-width:calc(var(--lw)*1.7px)}
+.ln.in{stroke-width:calc(var(--lw)*.62px)}
+/* no browser window: nothing of it is drawn or shown, and the page has no sheet */
+.bare #chrome,.bare #ctext,.bare .hudlay .ctext,.bare #rchrome,.bare #winshadow{display:none}
+.bare #realwin{background:none;border-radius:0;overflow:visible}
+.bare #realwin::after{display:none}
+.bare #viewport{overflow:visible}
+#rise .rs-top::after{background:none}
+#page{background:none;font-family:var(--ui)}
+#sidebar{display:none}
+#main{left:0;top:0;right:0;bottom:0;overflow:visible}
+#s0{padding:0;align-items:flex-start}
+#s0 .content{gap:0}
+/* the UI's box: every child placed absolutely; a glass piece's face colour must use var(--lface,1) as its alpha */
+#ui{position:relative;flex:none;overflow:hidden;isolation:isolate;-webkit-font-smoothing:antialiased}
+#ui > *{position:absolute}
+#ui i{display:block;font-style:normal}
+

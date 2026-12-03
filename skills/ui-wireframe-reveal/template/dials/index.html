@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dials</title>
+<!--
+  The dial panel: the clip's own page, live, under DialKit's controls (https://www.dialkit.dev, vendor/dialkit).
+  Served by server.mjs, beside this file.
+
+  The page is a pure function of its time and its settings, so there are two ways a change reaches it. The camera's
+  dials (angle, size, place, travel, depth blur) go to the page's own setShots(), and the picture follows at once.
+  Every other dial, and every beat on the timeline, is a page parameter, read when the page is built: the page is
+  loaded again with the new values in its address, behind the one showing, and the two are swapped when it is ready.
+  Nothing is ever shown half-applied, and what is on screen is exactly what a still or a render with those settings
+  draws.
+
+  DialKit's timeline holds the clip's beats: the drawing, each glass piece, the finished page coming in, the lens
+  opening, and the UI's own motion, whose end is the clip's end. Move a beat to change when it happens; drag its edges
+  to change how long it takes. Undo and redo cover the dials and the beats alike. Save writes both into the project
+  (see server.mjs).
+-->
+<link rel="stylesheet" href="vendor/dialkit/styles.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b0c; }
+  /* The clip at its own 1920 x 1080, made to fit above the timeline with `zoom`, never with a transform: under a
+     scaled holder Chrome draws the page's depth wrongly (its mirror images come out beside it), and under zoom it
+     draws it as it draws alone. For the same reason nothing here clips, fades or transforms the frames: the one
+     being loaded simply lies behind the one showing. */
+  #frame { position: fixed; box-shadow: 0 0 0 1px rgb(255 255 255 / .06); }
+  #frame iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: #000; pointer-events: none; z-index: 1; }
+  #frame iframe.back { z-index: 0; }
+  /* The copy behind is only needed while a change is being drawn into it. Left showing, the browser draws it under the
+     one in front on every frame, depth blur, glass frost and all: in a large window that alone took playback from 120
+     frames a second to under 30 ("its glitching really hard"). So once it has been swapped out it is not drawn. */
+  #frame iframe.idle { visibility: hidden; }
+  /* one line of state, in the panel's own type and tones */
+  #note { position: fixed; left: 30px; top: 30px; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 9px;
+    font: 500 12.5px/1 system-ui, -apple-system, 'SF Pro Display', sans-serif; letter-spacing: -.01em; color: rgb(255 255 255 / .72);
+    background: rgb(28 28 28 / .92); box-shadow: 0 0 0 1px rgb(255 255 255 / .07), 0 6px 20px rgb(0 0 0 / .35); transition: opacity .2s; }
+  #note::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / .28); }
+  #note[data-state=unsaved]::before { background: #f5b84a; }
+  #note[data-state=saved]::before { background: #63d391; }
+  #note[data-state=error]::before { background: #ff6b6b; }
+  #note[data-state=working]::before { background: #7aa7ff; }
+  /* DialKit's own layout, moved a little: its timeline dock stops short of the panel, so the clip's end is never under
+     it, and the dock's label column is wide enough for a glass piece's name */
+  .dialkit-root.dialkit-timeline { right: 308px; }
+  .dialkit-timeline .dialkit-timeline-section { --dial-timeline-label-w: 136px; }
+</style>
+</head>
+<body>
+<div id="frame" data-dialkit-ignore><iframe id="a" title="The clip"></iframe><iframe id="b" class="back" title="The clip, loading"></iframe></div>
+<div id="note" data-state="working">Loading the clip…</div>
+<script src="vendor/dialkit/browser.global.js"></script>
+<script>
+(async () => {
+  const { createDialKit, createDialRoot, createDialTimeline, createDialTimelineRoot, DialStore } = DialKit;
+  const $ = id => document.getElementById(id);
+  const note = (text, state) => { $('note').textContent = text; $('note').dataset.state = state; };
+  const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
+
+  // ---------------------------------------------------------------------------------------------- the dials
+  // Where each dial sits in the panel, what the page calls it, and how far it turns: [least, most, step].
+  //   s   a field of the main shot's camera, set live through the page's setShots()
+  //   p   a page parameter (references/tuning.md lists them), read when the page is built
+  //   c   a colour the page takes as a parameter: ground, ground2, ink
+  // A key becomes its label ("depthBlur" reads "Depth Blur"). A dial whose setting this clip's page does not read
+  // is left out, so a dark UI has no ink colour. Only the angle starts open: the rest is one click away, and the whole
+  // panel, with its buttons, fits a window without scrolling. When things happen is not here: that is the timeline.
+  const SCHEMA = {
+    angle: {
+      tilt: { s: 'rotateX', range: [0, 80, .5] },
+      turn: { s: 'rotateY', range: [-45, 45, .5] },
+      roll: { s: 'rotateZ', range: [-45, 45, .5] },
+      lens: { s: 'perspective', range: [300, 4000, 10] },
+      size: { s: 'scale', range: [.4, 4, .01] },
+      place: {
+        _collapsed: true,
+        lookAcross: { s: 'cameraX', range: [0, 1440, 1] },
+        lookDown: { s: 'cameraY', range: [0, 900, 1] },
+        frameAcross: { s: 'posX', range: [0, 1920, 1] },
+        frameDown: { s: 'posY', range: [0, 1080, 1] },
+      },
+    },
+    motion: {
+      _collapsed: true,
+      travelAcross: { s: 'moveX', range: [-200, 200, 1] },
+      travelDown: { s: 'moveY', range: [-200, 200, 1] },
+      pieceFadeIn: { p: 'risefade', range: [.02, 1.5, .01] },
+    },
+    blur: {
+      _collapsed: true,
+      depthBlur: { s: 'depthBlur', range: [0, 2, .01] },              // the shot's own: what softens the drawing's near and far ends
+      focusAcross: { s: 'focusX', range: [0, 100, 1] },
+      focusDown: { s: 'focusY', range: [0, 100, 1] },
+      blurLeftOpen: { p: 'openblur', range: [0, 3, .01] },          // the share of the depth blur left once the lens has opened
+      sharpZoneOpen: { p: 'openzone', range: [0, 600, 5] },
+    },
+    ground: {
+      _collapsed: true,
+      colour: { c: 'ground' },
+      gradient: { gradient: true },
+      colourEnd: { c: 'ground2' },
+      gradientAngle: { p: 'groundangle', range: [0, 360, 1] },
+      dust: { p: 'dust', range: [0, 300, 1] },
+      landing: {                                                      // the finished UI on the ground: a slab with a shadow under it
+        _collapsed: true,
+        slab: { p: 'slab', range: [0, 60, 1] },                       // the body's thickness, in a glass wall's px (0: a sheet, no body)
+        bezelWidth: { p: 'slabbezel', range: [0, 16, .5] },           // the ring of metal round the screen (0: the frame is flush with the UI)
+        bezelLight: { p: 'slabrim', range: [0, 2, .01] },             // the line of light along the slab's top edge
+        shadow: { p: 'landshadow', range: [0, 2, .01] },              // the shadow's strength (0: none)
+        shadowReach: { p: 'landsize', range: [0, 4, .05] },           // and how far it reaches
+      },
+      daylight: {
+        _collapsed: true,
+        on: { p: 'light', toggle: true },
+        shade: { p: 'lightshade', range: [0, 1, .01] },
+        sun: { p: 'lightsun', range: [0, 1, .01] },
+        softness: { p: 'lightsoft', range: [0, 4, .05] },
+        angle: { p: 'lightangle', range: [0, 180, 1] },
+        across: { p: 'lightx', range: [0, 1920, 5] },
+        down: { p: 'lighty', range: [0, 1080, 5] },
+        drift: { p: 'lightdrift', range: [0, 60, 1] },
+        shadowLength: { p: 'throwlen', range: [0, 5, .05] },
+        shadowDepth: { p: 'throwdepth', range: [0, 1, .01] },
+        shadowSoftness: { p: 'throwblur', range: [0, 1, .01] },
+        closeShadows: { p: 'throwkeep', range: [0, 1, .01] },
+      },
+    },
+    wireframe: {
+      _collapsed: true,
+      colour: { c: 'ink' },
+      weight: { p: 'hudbold', range: [.4, 3, .05] },
+      strength: { p: 'hudlines', range: [0, 1, .01] },
+      wordDash: { p: 'hudbar', range: [.05, .6, .01] },
+      height: { p: 'hudh', range: [0, 90, 1] },
+      marksHeight: { p: 'hudg', range: [0, 90, 1] },
+      mirror: {
+        _collapsed: true,
+        strength: { p: 'hudrefl', range: [0, 1, .01] },
+        strengthOfMarks: { p: 'hudrefl2', range: [0, 1, .01] },
+        blur: { p: 'hudblur', range: [0, 30, .25] },
+        blurOfMarks: { p: 'hudblur2', range: [0, 30, .25] },
+        weight: { p: 'hudgain', range: [.5, 4, .05] },
+        weightOfMarks: { p: 'hudgain2', range: [.5, 4, .05] },
+      },
+      glow: {
+        _collapsed: true,
+        strength: { p: 'hudglowa', range: [0, 1, .01] },
+        blur: { p: 'hudglow', range: [0, 20, .25] },
+        weight: { p: 'hudglowgain', range: [.5, 4, .05] },
+      },
+    },
+    glass: {
+      _collapsed: true,
+      height: { p: 'thickmul', range: [0, 4, .05] },
+      hover: { p: 'risez', range: [0, 200, 1] },
+      rowStep: { p: 'liftmul', range: [0, 4, .05] },
+      comesFromAbove: { p: 'riseabove', range: [0, 120, 1] },
+      density: { p: 'riseface', range: [0, 1, .01] },
+      frost: { p: 'risefrost', range: [0, 30, .5] },
+      bevel: { p: 'bevel', range: [0, 10, .1] },
+      edgeLine: { p: 'panelip', range: [0, 3, .05] },
+      walls: {
+        _collapsed: true,
+        strength: { p: 'walltone', range: [0, 2, .01] },
+        seeThrough: { p: 'wallclear', range: [0, 1, .01] },
+        frost: { p: 'wallfrost', range: [0, 30, .5] },
+        brightens: { p: 'wallbright', range: [.5, 2, .01] },
+        rimLight: { p: 'wallrim', range: [0, 1, .01] },
+        lightAlong: { p: 'wallfall', range: [0, 1, .01] },
+        bevelLight: { p: 'bevellit', range: [0, 1, .01] },
+        heightUnlessSet: { p: 'risethick', range: [0, 80, 1] },        // a piece with no thickness of its own
+      },
+      brightness: { p: 'risebright', range: [.5, 2.5, .01] },
+    },
+  };
+
+  // ---------------------------------------------------------------------------------------------- the clip's page
+  const project = await fetch('api/project').then(r => r.json());
+  document.title = `Dials · ${project.name}`;
+  let front = $('a'), back = $('b'), clock = 0;
+  const load = (frame, query) => new Promise((done, fail) => {
+    frame.addEventListener('load', async () => {
+      // A page the browser could not fetch is its own error page, which this page may not read: the server has stopped.
+      let w;
+      try { w = frame.contentWindow; void w.document; } catch { return fail(new Error('the dial panel\u2019s server has stopped. Start it again (node dials/server.mjs in the project) and reload this page')); }
+      try { if (!w.ready) throw new Error('the clip\u2019s page did not load (is it built? python3 design/how-it-was-made/build.py)'); await w.ready; done(w); } catch (e) { fail(e); }
+    }, { once: true });
+    frame.src = `scene/index.html?format=landscape&nodials${query ? '&' + query : ''}`;   // the saved dials are not read: the panel sends its own
+  });
+  // the clip takes the room left of the panel (280 wide, 16 from the edge) and above the timeline, so neither covers it
+  const fit = () => {
+    const dock = document.querySelector('.dialkit-timeline'), floor = dock ? dock.getBoundingClientRect().top : innerHeight - 96;
+    const room = { w: Math.max(320, innerWidth - 36 - 304), h: Math.max(180, floor - 36) }, k = Math.min(room.w / 1920, room.h / 1080), w = 1920 * k, h = 1080 * k;
+    Object.assign($('frame').style, { width: `${w}px`, height: `${h}px`, left: `${18 + (room.w - w) / 2}px`, top: `${18 + (room.h - h) / 2}px` });
+    for (const f of [$('a'), $('b')]) f.style.zoom = k;
+  };
+  addEventListener('resize', fit); fit();
+
+  let page;
+  try { page = await load(front, ''); } catch (e) { return note(`The clip's page did not come up: ${e.message}.`, 'error'); }
+  if (!page.INFO.clip || !page.INFO.beats) return note('This page reports no beats: build the clip again with this skill (python3 design/how-it-was-made/build.py)', 'error');
+  // The clip as built: where it starts in the film, how long it runs, and where each beat is, in its own seconds.
+  const BUILT = page.INFO.beats;
+  let clip = { ...page.INFO.clip };
+  // Some settings are only read when the frame that needs them is drawn (a piece's fade, a wall's bevel), so the clip
+  // is stepped through once before the page is asked what it reads.
+  for (let t = 0; t <= clip.length; t += .25) page.seek(clip.start + t);
+  // what the page is set to as built: the dials start from here, and only what differs from it is sent or saved
+  const hex = v => '#' + String(v).match(/[\d.]+/g).slice(0, 3).map(n => Math.round(+n).toString(16).padStart(2, '0')).join('');
+  const WAS = { params: { ...page.PARAMS }, shot: { ...page.INFO.tweaks.cards }, ground: hex(page.DIAL_STATE.ground.from), ground2: hex(page.DIAL_STATE.ground.to),
+    angle: page.DIAL_STATE.ground.angle, ink: page.DIAL_STATE.ink ? hex(page.DIAL_STATE.ink) : null };
+  WAS.params.groundangle = WAS.angle; WAS.params.thickmul ??= 1; WAS.params.liftmul ??= 1;
+
+  // the panel's config, and each dial's leaf by its path
+  const leaves = {};
+  const config = (function make(node, path) {
+    const out = {};
+    for (const [key, leaf] of Object.entries(node)) {
+      const at = path ? `${path}.${key}` : key;
+      if (key === '_collapsed') { out[key] = leaf; continue; }
+      // a folder holds dials; a dial holds only what it is and how far it turns
+      if (Object.values(leaf).some(v => v && typeof v === 'object' && !Array.isArray(v))) { const folder = make(leaf, at); if (Object.keys(folder).some(k => k !== '_collapsed')) out[key] = folder; continue; }
+      let was;
+      if (leaf.s) was = WAS.shot[leaf.s];
+      else if (leaf.c) was = leaf.c === 'ink' ? WAS.ink : WAS[leaf.c];
+      else if (leaf.gradient) was = WAS.ground.toLowerCase() !== WAS.ground2.toLowerCase();
+      else was = WAS.params[leaf.p];
+      if (was === undefined || was === null) continue;                      // this clip's page has no such setting
+      if (leaf.toggle) was = was !== 0;
+      leaves[at] = { ...leaf, was };
+      if (leaf.c) { out[key] = { type: 'color', default: was }; continue; }
+      if (typeof was === 'boolean') { out[key] = was; continue; }
+      // The range takes in the value the clip was built with and the one last saved, and the step is made fine enough
+      // for the built value to lie on it: a slider that snapped it to its own step would send a change nobody made.
+      const kept = Number(leaf.s ? ((project.dials.shots || {}).cards || {})[leaf.s] : (project.dials.params || {})[leaf.p]), has = Number.isFinite(kept);
+      const lo = Math.min(leaf.range[0], was, has ? kept : was), hi = Math.max(leaf.range[1], was, has ? kept : was);
+      let step = leaf.range[2];
+      for (let i = 0; i < 5 && [was, has ? kept : was].some(v => Math.abs((v - lo) / step - Math.round((v - lo) / step)) > 1e-6); i++) step /= 10;
+      out[key] = [was, lo, hi, step];
+    }
+    return out;
+  })(SCHEMA, '');
+  const at = (values, path) => path.split('.').reduce((v, k) => (v == null ? v : v[k]), values);
+
+  // ---------------------------------------------------------------------------------------------- the beats
+  // Each beat is a clip on DialKit's timeline, in the clip's own seconds; DialKit keeps a clip's times to the
+  // hundredth. A glass piece is named by its first two words, else its layer's name. The UI's own motion runs to the
+  // end, so its end is the clip's ("Alive To The End").
+  const hundredth = v => Math.round(v * 100) / 100;
+  const PAGE_AFTER = .3;      // s from the last glass piece setting off to the page coming in, at the least: the page's own ?pageafter, a piece's time to rise in
+  const RESERVED = new Set(['at', 'duration', 'from', 'to', 'steps', 'props', 'transition', 'loop', 'delay', 'time', 'playing', 'play', 'pause', 'replay', 'seek']);
+  const taken = new Set();
+  const KEYS = (BUILT.glass || []).map((g, i) => {
+    const words = g.label.replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 2);
+    let key = words.length ? words.map((w, j) => (j ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join('') : `piece${i + 1}`;
+    if (/^\d/.test(key) || RESERVED.has(key) || taken.has(key)) key = `piece${i + 1}${key.replace(/^\d+/, '')}`;
+    taken.add(key);
+    return key;
+  });
+  // what each beat is called on the timeline (a path of DialKit's stored values) and on the page (a parameter), and
+  // the page's own figure for it as built, exact and as the timeline shows it
+  const BEAT = [];
+  const beat = (param, read, exact) => BEAT.push({ param, read, exact, shown: null });
+  beat('drawlen', v => v['drawing.duration'], BUILT.drawing.duration);
+  KEYS.forEach((k, i) => {
+    beat(`glass${i + 1}at`, v => v[`glass.${k}.at`], BUILT.glass[i].at);
+    beat(`glass${i + 1}len`, v => v[`glass.${k}.duration`], BUILT.glass[i].duration);
+  });
+  if (BUILT.page) { beat('pageat', v => v['pageComesIn.at'], BUILT.page.at); beat('pagelen', v => v['pageComesIn.duration'], BUILT.page.duration); }
+  if (BUILT.lens) { beat('lensat', v => v['lensOpens.at'], BUILT.lens.at); beat('openlen', v => v['lensOpens.duration'], BUILT.lens.duration); }
+  if (BUILT.alive) { beat('aliveat', v => v['aliveToTheEnd.at'], BUILT.alive.at); beat('cliplen', v => v['aliveToTheEnd.at'] + v['aliveToTheEnd.duration'], clip.length); }
+  /** The timeline's stored values for a set of beats given as the page's parameters. */
+  function timingOf(p) {
+    const v = {}, has = k => Number.isFinite(+p[k]);
+    if (has('drawlen')) v['drawing.duration'] = +p.drawlen;
+    KEYS.forEach((k, i) => { if (has(`glass${i + 1}at`)) v[`glass.${k}.at`] = +p[`glass${i + 1}at`]; if (has(`glass${i + 1}len`)) v[`glass.${k}.duration`] = +p[`glass${i + 1}len`]; });
+    if (has('pageat')) v['pageComesIn.at'] = +p.pageat;
+    if (has('pagelen')) v['pageComesIn.duration'] = +p.pagelen;
+    if (has('lensat')) v['lensOpens.at'] = +p.lensat;
+    if (has('openlen') && BUILT.lens) v['lensOpens.duration'] = +p.openlen;
+    if (has('aliveat')) v['aliveToTheEnd.at'] = +p.aliveat;
+    if (has('cliplen')) v['aliveToTheEnd.duration'] = +p.cliplen - (has('aliveat') ? +p.aliveat : BUILT.alive.at);
+    return v;
+  }
+  // DialKit lets a beat be dragged only within the timeline's window, so the window runs ROOM seconds past the clip's
+  // end, and grows as the end is dragged into that room: the clip can always be made longer by hand.
+  const ROOM = 2, savedLength = Number((project.dials.params || {}).cliplen) || 0;
+  // The rows: the single beats first, so the clip's end is in view however short the dock, then the glass, one row a
+  // piece, as a layer that folds away.
+  const timelineConfig = { duration: hundredth(Math.max(clip.length, savedLength) + ROOM), drawing: { at: 0, duration: hundredth(BUILT.drawing.duration) } };
+  if (BUILT.page) timelineConfig.pageComesIn = { at: hundredth(BUILT.page.at), duration: hundredth(BUILT.page.duration) };
+  if (BUILT.lens) timelineConfig.lensOpens = { at: hundredth(BUILT.lens.at), duration: hundredth(BUILT.lens.duration) };
+  if (BUILT.alive) timelineConfig.aliveToTheEnd = { at: hundredth(BUILT.alive.at), duration: hundredth(BUILT.alive.duration) };
+  if (KEYS.length) timelineConfig.glass = Object.fromEntries(KEYS.map((k, i) => [k, { at: hundredth(BUILT.glass[i].at), duration: hundredth(BUILT.glass[i].duration) }]));
+  const timeline = createDialTimeline(project.name, timelineConfig, { id: `ui-wireframe-reveal-timeline:${project.name}`, autoplay: false, loop: true });
+  const TL = timeline.id;
+  function makeRoom() {      // the window widened, never narrowed, to keep ROOM past the last beat; DialKit keeps the beats where they are
+    const v = DialStore.getValues(TL), ends = Object.keys(v).filter(k => k.endsWith('.duration')).map(k => v[k.slice(0, -9) + '.at'] + v[k]);
+    const need = hundredth(Math.max(clip.length, ...ends) + ROOM);
+    if (need > timelineConfig.duration + 1e-6) { timelineConfig.duration = need; timeline.updateConfig({ ...timelineConfig }); }
+  }
+  for (const b of BEAT) b.shown = b.read(DialStore.getValues(TL));        // the beats as the timeline shows them, untouched
+  /**
+   * The beats as page parameters: none while every beat is where it was built, and all of them once one has moved,
+   * since each is given in the clip's own seconds and the page would otherwise put the rest after the one that moved.
+   * A beat left where it was is sent at the page's own exact figure, not at the hundredth the timeline shows.
+   */
+  function beatParams(v = DialStore.getValues(TL)) {
+    const out = {};
+    let moved = false;
+    for (const b of BEAT) {
+      const now = b.read(v), same = Math.abs(now - b.shown) < 1e-6;
+      if (!same) moved = true;
+      out[b.param] = +(same ? b.exact : now).toFixed(4);
+    }
+    return moved ? out : {};
+  }
+
+  /** What the panel asks of the page: its parameters that differ from the build's, the beats, and the main shot's camera. */
+  function asked(values = kit.values) {
+    const params = {}, shot = {}, moved = {};
+    let ground = null;
+    for (const [path, leaf] of Object.entries(leaves)) {
+      const v = at(values, path);
+      if (v === undefined) continue;
+      if (leaf.s) { shot[leaf.s] = v; if (Math.abs(v - leaf.was) > 1e-9) moved[leaf.s] = v; }
+      else if (leaf.c === 'ink') { if (String(v).toLowerCase() !== String(leaf.was).toLowerCase()) params.ink = v; }
+      else if (leaf.c || leaf.gradient || leaf.p === 'groundangle') (ground ||= {})[leaf.c || (leaf.gradient ? 'gradient' : 'angle')] = v;
+      else { const n = leaf.toggle ? +v : v; if (Math.abs(n - (leaf.toggle ? +leaf.was : leaf.was)) > 1e-9) params[leaf.p] = n; }
+    }
+    if (ground) {
+      // one colour, or a gradient from it to the second: the page is given both ends once anything of the ground differs
+      const end = ground.gradient ? ground.ground2 : ground.ground, same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+      if (!same(ground.ground, WAS.ground) || !same(end, WAS.ground2) || Math.abs(ground.angle - WAS.angle) > 1e-9) Object.assign(params, { ground: ground.ground, ground2: end, groundangle: ground.angle });
+    }
+    Object.assign(params, beatParams());
+    return { params, shot, moved, query: Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&') };
+  }
+  /** The panel's values for a saved set of dials. */
+  function valuesOf(dials) {
+    const values = {}, put = (path, v) => path.split('.').reduce((o, k, i, all) => (i === all.length - 1 ? (o[k] = v) : (o[k] ||= {})), values);
+    const p = dials.params || {}, s = (dials.shots || {}).cards || {};
+    for (const [path, leaf] of Object.entries(leaves)) {
+      if (leaf.s && leaf.s in s) put(path, s[leaf.s]);
+      else if (leaf.c && leaf.c in p) put(path, p[leaf.c]);
+      else if (leaf.gradient && 'ground' in p) put(path, String(p.ground).toLowerCase() !== String(p.ground2 ?? p.ground).toLowerCase());
+      else if (leaf.p && leaf.p in p) put(path, leaf.toggle ? +p[leaf.p] !== 0 : +p[leaf.p]);
+    }
+    return values;
+  }
+
+  // ---------------------------------------------------------------------------------------------- showing it
+  const signature = a => JSON.stringify(a.params) + JSON.stringify(a.moved);
+  let applied = '', loading = false, again = false, savedAs = null;
+  const state = () => { const same = signature(asked()) === savedAs; note(same ? 'Saved in the project' : 'Not saved yet', same ? 'saved' : 'unsaved'); };
+  /** The page has the last word on the beats. Where it could not put one as asked (a glass piece does not land long
+   *  before one that hovers over it: see scene.js), the timeline's row is set to what the page drew, as part of the
+   *  change that caused it and not as a step of its own. */
+  function reconcile(w, a) {
+    if (asked().query !== a.query) return;                 // the rows have moved on since this page was asked for
+    const tv = DialStore.getValues(TL), fix = {};
+    (w.INFO.beats.glass || []).forEach((g, i) => { const k = `glass.${KEYS[i]}.duration`; if (Number.isFinite(tv[k]) && Math.abs(g.duration - tv[k]) > .011) fix[k] = hundredth(g.duration); });
+    if (!Object.keys(fix).length) return;
+    const wasSaved = signature(a) === savedAs;
+    if (history.timer) commit();
+    history.restoring = true; DialStore.updateValues(TL, fix); history.restoring = false;
+    history.now = snapshot();
+    if (wasSaved) savedAs = signature(asked());            // the saved timing, shown as the page draws it
+  }
+  async function swap() {
+    if (loading) { again = true; return; }
+    loading = true;
+    const a = asked();
+    try {
+      back.classList.remove('idle');                         // drawn again, behind, while the change is loaded into it
+      const w = await load(back, a.query);
+      w.setShots({ cards: asked().shot });
+      await w.seekAsync(w.INFO.clip.start + Math.min(clock, w.INFO.clip.length - 1 / 60));
+      back.classList.remove('back'); front.classList.add('back');
+      [front, back] = [back, front];
+      back.classList.add('idle');                            // the page swapped out is no longer drawn (see the style above)
+      clip = { ...w.INFO.clip };
+      applied = a.query; reconcile(w, a); state();
+    } catch (e) { back.classList.add('idle'); note(/server/.test(e.message) ? `Not drawn: ${e.message}.` : `The page could not be drawn with these settings: ${e.message}`, 'error'); }
+    loading = false;
+    if (again || asked().query !== applied) { again = false; swap(); }
+  }
+  let soon = 0;
+  function show() {
+    const a = asked();
+    try { front.contentWindow.setShots({ cards: a.shot }); } catch {}     // the camera, at once
+    if (a.query !== applied) { clearTimeout(soon); soon = setTimeout(swap, 140); note('Drawing…', 'working'); } else state();
+  }
+
+  // ---------------------------------------------------------------------------------------------- undo and redo
+  // Every change to a dial or a beat is a step once things have been still for a moment, so a whole drag is one step.
+  // A step is both sets of values as DialKit stores them, and going back to one is giving them to DialKit again.
+  const history = { past: [], future: [], now: null, timer: 0, restoring: false };
+  const snapshot = () => ({ dials: JSON.stringify(DialStore.getValues(kit.id)), timing: JSON.stringify(DialStore.getValues(TL)) });
+  function commit() {
+    clearTimeout(history.timer); history.timer = 0;
+    const s = snapshot();
+    if (history.now && s.dials === history.now.dials && s.timing === history.now.timing) return;
+    if (history.now) history.past.push(history.now);
+    if (history.past.length > 300) history.past.shift();
+    history.now = s; history.future = [];
+  }
+  const changed = () => { if (!history.restoring) { clearTimeout(history.timer); history.timer = setTimeout(commit, 400); } };
+  function restore(s) {
+    history.restoring = true;
+    DialStore.updateValues(kit.id, JSON.parse(s.dials));
+    DialStore.updateValues(TL, JSON.parse(s.timing));
+    history.restoring = false;
+    show();
+  }
+  function undo() {
+    if (history.timer) commit();                           // a change still settling is a step of its own first
+    if (!history.past.length) return note('Nothing to undo', 'working'), setTimeout(state, 900);
+    history.future.push(history.now); history.now = history.past.pop(); restore(history.now);
+  }
+  function redo() {
+    if (history.timer) commit();
+    if (!history.future.length) return note('Nothing to redo', 'working'), setTimeout(state, 900);
+    history.past.push(history.now); history.now = history.future.pop(); restore(history.now);
+  }
+  addEventListener('keydown', e => {
+    const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if (typing || !(e.metaKey || e.ctrlKey) || e.altKey) return;       // a number being typed keeps its own undo
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
+  });
+
+  // ---------------------------------------------------------------------------------------------- the panel
+  const kit = createDialKit(project.name, {
+    ...config,
+    undo: { type: 'action', label: `Undo (${MOD}Z)` },
+    redo: { type: 'action', label: `Redo (${MOD === '⌘' ? '⇧⌘' : 'Ctrl+Shift+'}Z)` },
+    save: { type: 'action', label: 'Save to project' },
+    reset: { type: 'action', label: 'Back to the clip as built' },
+  }, {
+    id: `ui-wireframe-reveal:${project.name}`,
+    async onAction(action) {
+      if (action === 'undo') return undo();
+      if (action === 'redo') return redo();
+      if (action === 'reset') { kit.resetValues(); DialStore.resetValues(TL); return; }
+      if (action !== 'save') return;
+      const a = asked(), dials = { params: a.params, shots: Object.keys(a.moved).length ? { cards: a.moved } : {} };
+      const r = await fetch('api/dials', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dials) }).then(r => r.json()).catch(e => ({ error: e.message }));
+      if (r.error) return note(`Not saved: ${r.error}`, 'error');
+      savedAs = signature(a); state();
+    },
+  });
+  createDialRoot({ theme: 'dark', position: 'top-right', versions: 'menu' });
+  createDialTimelineRoot({ theme: 'dark' });
+  new ResizeObserver(fit).observe(document.querySelector('.dialkit-timeline') || document.body);
+  fit();
+
+  // the project's saved dials and beats are where the panel starts, and what Save compares with
+  // What the beats may not do, put right where it happens: true when a beat was moved (and the store will call again).
+  //  - the drawing is where the clip starts: it can be made longer or shorter, but not moved
+  //  - the page comes in only once every glass piece has set off and risen in (the page does the same; see scene.js,
+  //    ?pageafter): a piece moved past it pushes it on, and it cannot be dragged in front of the last one
+  function keepBeatsInOrder() {
+    const tv = DialStore.getValues(TL);
+    if (Math.abs(tv['drawing.at']) > 1e-6) return DialStore.updateValue(TL, 'drawing.at', 0), true;
+    const lastOff = Math.max(...KEYS.map(k => tv[`glass.${k}.at`]).filter(Number.isFinite));
+    if (BUILT.page && Number.isFinite(lastOff) && tv['pageComesIn.at'] < hundredth(lastOff + PAGE_AFTER) - 1e-6) return DialStore.updateValue(TL, 'pageComesIn.at', hundredth(lastOff + PAGE_AFTER)), true;
+    return false;
+  }
+  kit.setValues(valuesOf(project.dials));
+  DialStore.updateValues(TL, timingOf(project.dials.params || {}));
+  while (keepBeatsInOrder());      // timing saved before the rule is shown as the page draws it
+  savedAs = signature(asked());
+  history.now = snapshot();
+  kit.subscribe(() => { show(); changed(); });
+  DialStore.subscribe(TL, () => {
+    if (keepBeatsInOrder()) return;
+    makeRoom(); show(); changed();
+  });
+
+  // ---------------------------------------------------------------------------------------------- playing it
+  // Played, it keeps the clip's own time: DialKit's timeline moves its playhead by the time that has passed since its
+  // last frame, so where a machine cannot draw the page sixty times a second pictures are dropped and the clip never
+  // goes in slow motion. The panel only draws where the playhead is, and nothing else moves it: a second clock of the
+  // panel's own here once pushed the playhead on after every heavy frame, on top of DialKit's, and the clip lurched
+  // ahead and snapped back ("why does it glitch when i play it in the timeline"). It goes round at the clip's end, not
+  // at the end of the window, which runs on past it; the time past the end is kept, so the round is seamless.
+  let wrapping = false;
+  timeline.subscribe(v => {
+    const len = clip.length;
+    if (v.playing && !wrapping && v.time >= len) { wrapping = true; timeline.seek(v.time % len); wrapping = false; return; }
+    clock = v.time;
+    try { front.contentWindow.seek(clip.start + Math.min(clock, len - 1 / 60)); } catch {}
+  });
+  timeline.seek(BUILT.glass?.length ? hundredth(BUILT.glass[0].at + .4) : clip.length / 2);     // open on the glass in the air, where most dials show
+
+  window.dials = { kit, timeline, asked, beatParams, timingOf, valuesOf, leaves, WAS, BUILT, KEYS, project, undo, redo, history };     // for a console, and for tests
+})();
+</script>
+</body>
+</html>
