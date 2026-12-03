@@ -55,12 +55,16 @@ cards) is a different job and is not included here.
 ## 3. Frame and format
 
 - **Output:** 1920x1080, 60 fps, H.264 MP4, 8 s (480 frames) unless the clip's timeline says otherwise. No audio.
-- **The UI's size:** scaled to 722 px tall, or 1100 px wide if it is wider. By hand, keep it about 500 to 1150 px
-  tall on the 1440 x 900 page.
+- **The UI's size:** from a Figma frame, scaled to 722 px tall, or 1100 px wide if it is wider. By hand or from a
+  still, build it at the size it was designed (a still at its own px, or scaled so its type is a normal size), kept
+  between about 500 and 1150 px tall on the 1440 x 900 page.
 - **Which layer is the UI:** the frame's one large child when the frame is a backdrop round it, else the frame.
   The backdrop then becomes the clip's ground.
 - **The camera is tipped straight back** (rotateX 40, no turn or roll), centred, with the whole UI in frame, sliding
-  25 px down the page: `720,602,720,627,.5,.5,960,540,1.55,.4`. Lower the scale only if the UI is too wide for it.
+  25 px down the page. From a Figma frame it is the demo's, `720,602,720,627,.5,.5,960,540,1.55,.4`, with the scale
+  lowered only if the UI is too wide for it. By hand the build writes a fit for the UI's size
+  (`720,610,720,635,.5,.5,960,540,<scale>,.3`) and refits it when the size changes; leave it unless a still shows
+  the UI cut.
 - **Depth blur** is .25 to .4 of full: the near and far ends of the UI must still read.
 - **Check the frame on stills:** the whole UI is in frame at the last frame, and the drawing is not cut at the top.
   `camera.txt`'s ten fields are in `references/tuning.md`.
@@ -119,10 +123,13 @@ The beats, their parameters and the rules between them are in `references/tuning
 ## 6. Glass pieces
 
 - **Which pieces:** the outermost layers that show a fill unlike the UI's or a stroke, are rounded, are 24 px or
-  more and no bigger than a seventh of the UI, and are narrower than it; or square icons of 36 to 64 px (an avatar,
-  a loader). At most seven, in reading order.
-- **Thickness:** up to 48 px tall, 20 thick with half the edge lines; larger, 26.
-- **Rows:** two or more small pieces in a row hover in steps, the far row 16 px higher.
+  more each way and no bigger than a seventh of the UI's area, and are narrower than it; or square icons of 36 to
+  64 px (an avatar, a loader). At most seven, in reading order. "Outermost" means a piece is taken whole: a field
+  rises with the button inside it, and the button is not a piece of its own.
+- **Thickness:** up to 48 px tall, 20 thick with half the edge lines (`edge` .5); larger, 26 with the edge left as
+  it is (`None`). Only a tiny control, such as a 24 px toggle or the sample card's icons, goes thinner (12 to 14).
+- **Rows:** two or more small pieces in a row or a stack hover in steps: the one farther up the UI (farther from
+  the camera) gets `lift` 16, the nearer one none.
 - **The glass is dense, in the piece's own colour.** A face keeps .93 of its colour. A light piece's wall is its
   own white going a shade deeper, only slightly see-through (.58). A dark piece's wall is its own dark a little
   lighter than its face (.85). "Less translucent" means denser, never whiter.
@@ -178,8 +185,12 @@ Nothing is chosen by hand on this road, so a frame animates the same way every t
    in its own style, from the person's other frames of it when there are any. Say what you changed or added.
 3. **Pick the glass pieces** (`PIECE_LIST`) by §6.
 4. **Make it alive** (`alive.js`): what moves in the last three seconds. Use custom properties on the page's root,
-   read by `screen.css`, driven by film time only.
-5. **Write the marks** (`hud-shot3.js`) in the pattern of the sample already in that file. Name your UI's own parts
+   read by `screen.css`, driven by film time only. Its clock `s` reaches 3.78 on the last frame as built, so a
+   loader that must rest there runs on `Math.min(1, s / 3.78)`.
+5. **Write the marks** (`hud-shot3.js`) in the pattern of the sample already in that file; its helpers are listed in
+   `references/rebuilding-a-ui.md`. The sample draws the frame, WIDTH, HEIGHT, the heading's type, the radius and
+   the count; add §4's others yourself (the first and last piece and THREAD down the right, NOTE on the largest
+   block of words) and check on a still that no two labels overprint. Name your UI's own parts
    in them.
 6. **Build, then look at stills:**
    ```bash

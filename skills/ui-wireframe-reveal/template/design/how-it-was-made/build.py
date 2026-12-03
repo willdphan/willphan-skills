@@ -37,12 +37,15 @@ SITE = pathlib.Path(sys.argv[1]).resolve() if SIDE else PROJECT / "film-source" 
 THEME = pathlib.Path(os.environ.get("THEME_SCRIPT", HERE / "theme.mjs"))
 
 # ================================================================================================================ EDIT
-NAME = "UI"                      # the clip's name: cut-clip3.json names the same
+NAME = "UI"                      # the UI's name: the page's title and the main shot's name on the timeline. The
+                                 # video's file name is the <name> new-clip.sh was given, not this
 TITLE = "UI reveal"
 UI_W, UI_H, UI_RADIUS = 560, 420, 16      # the UI on the 1440 x 900 page, px (scale a Figma frame to fit about 1150 tall at most)
 # The pieces that rise as glass: [selector, kind, thick, lift, edge]. kind is 'card'. thick: the wall's height (None:
-# the film's 26; small pieces 12 to 14, a chip 20); lift: px it hovers above the others (None: 0); edge: the strength of
-# its line of light (None: 1; .5 for pieces in the sharp middle of the frame, whose edges otherwise read near white).
+# the film's 26, for a piece over 48 px tall; 20 for one up to 48 px, a chip; 12 to 14 only for a tiny control such as
+# this card's toggles); lift: px it hovers above the others (None: 0; 16 for the farther of two in a row or stack);
+# edge: the strength of its line of light (None: 1; .5 for the pieces up to 48 px tall, whose edges otherwise read near
+# white).
 # Pick 3 to 7: what a person would press or read first (buttons, a badge, a card, an input, an avatar).
 PIECE_LIST = [("#ic1", "card", 12, 10, .5), ("#tg1", "card", 12, None, .5), ("#tg2", "card", 12, None, .5), ("#save", "card", 14, None, .6)]
 BEVEL = 0                        # px of the piece: a rounded chamfer where a glass face meets its wall (the demo has

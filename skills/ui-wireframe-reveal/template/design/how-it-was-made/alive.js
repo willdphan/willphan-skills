@@ -1,6 +1,7 @@
 // What moves once the UI is in. Runs every frame of the film from about a second before the UI lands, by the film's
 // time alone (never a timer). In scope:
-//   s      seconds since it started, eased in (0 until then)
+//   s      seconds since it started, eased in (0 until then). As built it is 3.78 on the clip's last frame, so what
+//          must come to rest there runs on Math.min(1, s / 3.78)
 //   root   the page's root: set custom properties on it, and screen.css reads them. The raised glass copies live
 //          outside the UI, so a property set on the UI itself would not reach them; on the root it does.
 //   bump   bump(u): 0 at u = 0, 1 at u = .5, 0 at u = 1 (0 outside), a soft pulse

@@ -9,7 +9,8 @@ angle, a few of its pieces rise out of the drawing as dense glass and land, and 
 seconds with its loader or progress still moving. 1920x1080, 60 fps MP4, rendered frame by frame from an HTML page in
 headless Chrome.
 
-Give it a Figma frame, and the same frame gives the same clip every time.
+Give it a Figma frame, and the same frame gives the same clip every time. Or give it a still (a screenshot, an image,
+a Figma link that is a pasted picture), and the agent rebuilds the UI in HTML from it first.
 
 ![The demo clip at four moments: the wireframe drawn, the glass pieces in the air, the UI coming in, the last frame](media/analog-chat-panel-sheet.png)
 
@@ -28,6 +29,7 @@ Then ask your agent for a reveal, or call it directly:
 
 ```
 /ui-wireframe-reveal make a reveal clip of this frame: <link to a Figma frame>
+/ui-wireframe-reveal make a reveal clip of this UI: <a screenshot or image>
 ```
 
 ### What it makes
@@ -68,7 +70,7 @@ The render takes about seven minutes at 12 jobs, in software. The clip is `/tmp/
 - **From a Figma frame** (the default). The agent reads the frame with `scripts/figma-export.js` through the Figma
   connector, and `scripts/figma_to_page.py` writes the page, the glass pieces, the marks, the motion and the camera
   by rule. Nothing is chosen by hand, which is why a frame always gives the same clip.
-- **By hand**, from a screenshot or for a UI that needs more than the rules give: rebuild the UI in `screen.html` and
+- **By hand**, from a still (a screenshot, an image, a Figma image fill) or for a UI that needs more than the rules give: rebuild the UI in `screen.html` and
   `screen.css`, pick the pieces, say what moves in the last three seconds, and build.
 
 `skills/ui-wireframe-reveal/SKILL.md` has both, step by step.
