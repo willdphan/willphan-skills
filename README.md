@@ -12,9 +12,12 @@ headless Chrome.
 Give it a Figma frame, and the same frame gives the same clip every time. Or give it a still (a screenshot, an image,
 a Figma link that is a pasted picture), and the agent rebuilds the UI in HTML from it first.
 
-![The demo clip at four moments: the wireframe drawn, the glass pieces in the air, the UI coming in, the last frame](media/analog-chat-panel-sheet.png)
+[![The demo clip playing: the wireframe draws itself, glass pieces rise and land, the finished panel holds](media/analog-chat-panel.webp)](media/analog-chat-panel.mp4)
 
-The demo, an analog chat panel: [the clip](media/analog-chat-panel.mp4), 8 s.
+The demo, an analog chat panel: [the clip](media/analog-chat-panel.mp4), 7.1 s at 1920x1080 and 60 fps (the preview
+above is half the size at 24 fps). Its drawing was shortened on the dial panel's timeline; as built the clip is 8 s.
+
+![The demo clip at four moments: the wireframe drawn, the glass pieces in the air, the finished UI in, the last frame](media/analog-chat-panel-sheet.png)
 
 ### Install
 
